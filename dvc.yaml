@@ -1,0 +1,95 @@
+stages:
+  collecter:
+    cmd: python -m src.collecter
+    deps:
+      - src/collecter.py
+    params:
+      - actions
+      - indice
+      - periode
+      - features.remplissage_max
+    outs:
+      - data/brut/prix.csv
+
+  features:
+    cmd: python -m src.features
+    deps:
+      - src/features.py
+      - src/decoupage.py
+      - data/brut/prix.csv
+    params:
+      - actions
+      - indice
+      - horizon
+      - seuil
+      - purge
+      - features
+      - decoupage.debut_test
+    outs:
+      - data/features/entrainement.parquet
+      - data/features/test.parquet
+      - data/orange/entrainement.csv
+      - data/orange/test.csv
+
+  entrainer_conseiller:
+    cmd: python -m src.entrainer_conseiller
+    deps:
+      - src/entrainer_conseiller.py
+      - src/decoupage.py
+      - src/modeles.py
+      - data/features/entrainement.parquet
+    params:
+      - purge
+      - decoupage.n_plis
+      - flaml
+      - graine
+    outs:
+      - models/baseline.skops
+      - models/conseiller.skops
+    metrics:
+      - metriques/entrainement.json:
+          cache: false
+
+  evaluer:
+    cmd: python -m src.evaluer
+    deps:
+      - src/evaluer.py
+      - src/modeles.py
+      - data/features/test.parquet
+      - models/baseline.skops
+      - models/conseiller.skops
+    params:
+      - seuil_confiance
+    metrics:
+      - metriques/evaluation.json:
+          cache: false
+    plots:
+      - plots/fiabilite.csv:
+          cache: false
+          template: scatter
+          x: proba_predite
+          y: frequence_observee
+
+  backtest:
+    cmd: python -m src.backtest
+    deps:
+      - src/backtest.py
+      - src/evaluer.py
+      - src/modeles.py
+      - data/brut/prix.csv
+      - data/features/test.parquet
+      - models/baseline.skops
+      - models/conseiller.skops
+    params:
+      - actions
+      - horizon
+      - seuil_confiance
+      - frais
+      - features.annee
+    metrics:
+      - metriques/backtest.json:
+          cache: false
+    plots:
+      - plots/backtest.csv:
+          cache: false
+          x: date

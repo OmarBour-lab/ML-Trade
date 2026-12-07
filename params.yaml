@@ -13,7 +13,7 @@ actions:                  # 12 actions liquides du CAC 40 (tickers Yahoo Finance
   - DG.PA                 # Vinci
   - SAF.PA                # Safran
 indice: "^FCHI"
-periode: { debut: "2010-01-01", fin: null }
+periode: { debut: "2007-01-01", fin: null }   # 2007 : variables sur 52 semaines disponibles dès 2008
 horizon: 5                # jours
 seuil: 0.02               # ±2 %
 seuil_confiance: 0.55
@@ -21,3 +21,20 @@ purge: 5                  # jours entre entraînement et test
 quantiles: [0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95]
 frais: 0.001              # 0,1 %
 marge_validation: 0.02    # gain minimal de F1 macro face à la baseline
+# Ajouts de l'étape 1 (non présents dans projet.md, voir progress.md « Décisions »)
+features:
+  rendements: [1, 5, 20]  # jours
+  mm: [20, 50]            # moyennes mobiles
+  rsi: 14
+  macd: [12, 26, 9]       # rapide, lente, signal
+  volatilite: 20
+  beta: 60
+  annee: 252              # plus haut / plus bas sur 52 semaines
+  remplissage_max: 3      # jours de cours manquants reportés au plus
+decoupage:
+  debut_test: "2024-01-01"
+  n_plis: 5               # plis walk-forward dans l'entraînement
+flaml:
+  temps_budget: 300       # secondes
+  estimateurs: [lgbm, xgboost]
+graine: 42

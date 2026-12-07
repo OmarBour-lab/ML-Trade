@@ -4,6 +4,7 @@ numpy==2.5.5
 pandas==2.3.3                 # < 3 : Evidently 0.7 importe une fonction retirée de pandas 3
 scipy==1.18.1
 PyYAML==6.0.4
+pyarrow==26.0.1               # lecture / écriture parquet
 yfinance==1.8.0
 # Modélisation
 scikit-learn==1.9.1

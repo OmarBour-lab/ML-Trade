@@ -10,8 +10,8 @@
 
 **Étape 1 : données et conseiller (baseline + backtest)**
 
-- Où j'en suis : pas commencé (étape 0 terminée, en attente de relecture).
-- Reste à faire dans l'étape : voir la liste ci-dessous.
+- Où j'en suis : tout le pipeline est écrit, testé (16 tests verts) et branché dans DVC. **Bloqué sur une question de spécification** (voir « Problèmes ouverts ») : avec la règle de projet.md (classe la plus probable après calibration, « pas d'avis » sous 0,55), le conseiller ne dit presque jamais « acheter » ni « vendre », donc le backtest ne fait aucune opération et la règle de validation (Sharpe) n'a pas de sens.
+- Reste à faire dans l'étape : appliquer la décision de l'utilisateur sur la règle de décision, améliorer le conseiller (il est aujourd'hui moins bon que la baseline sur le test), relancer `dvc repro`, noter les scores définitifs.
 
 ---
 
@@ -28,14 +28,14 @@ Légende : `[x]` fait et vérifié · `[ ]` à faire
   - `dvc status` → code 0 (« no data or pipelines tracked yet », normal à ce stade).
 
 ### Étape 1 : données et conseiller (baseline + backtest) — en cours
-- [ ] Étape DVC `collecter` (yfinance, cours ajustés, actions + indice)
-- [ ] Étape DVC `features` + tests pytest des indicateurs (RSI, MACD, moyennes mobiles, bêta)
-- [ ] Étiquettes à 5 jours (±2 %) et découpage walk-forward avec purge de 5 jours
-- [ ] Baseline : régression logistique
-- [ ] Conseiller : FLAML + calibration, seuil de confiance 0,55
-- [ ] Étapes `evaluer` et `backtest` (avec frais) face à « acheter et garder »
-- [ ] Export des deux CSV (entraînement / test) pour l'exploration Orange
-- Vérification : `dvc repro` passe de bout en bout ; un test prouve qu'aucune date de test n'est dans l'entraînement ni dans la purge ; scores et backtest notés ici
+- [x] Étape DVC `collecter` (yfinance, cours ajustés, actions + indice) — `src/collecter.py` : 5 097 jours, du 2007-01-02 au 2026-12-07, aucune valeur manquante après report de 3 jours au plus.
+- [x] Étape DVC `features` + tests pytest des indicateurs (RSI, MACD, moyennes mobiles, bêta) — `src/features.py`, `tests/test_features.py` (RSI recalculé à la main, MACD, écart aux moyennes mobiles, bêta, étiquettes, absence de fuite du futur) : verts.
+- [x] Étiquettes à 5 jours (±2 %) et découpage walk-forward avec purge de 5 jours — `src/decoupage.py`, `tests/test_decoupage.py` : aucune date de test dans l'entraînement ni dans la purge, exactement 5 dates de bourse d'écart, dernière étiquette d'entraînement avant le test, plis walk-forward croissants et purgés : verts. Entraînement 49 092 lignes (2007-12-24 → 2023-12-20), test 8 940 lignes (2024-01-02 → 2026-11-30).
+- [x] Baseline : régression logistique (`StandardScaler` + `LogisticRegression`), sauvegardée avec skops.
+- [ ] Conseiller : FLAML + calibration, seuil de confiance 0,55 — **entraîné mais pas validé** : moins bon que la baseline sur le test et presque toujours « pas d'avis » (voir « Résultats » et « Problèmes ouverts »).
+- [ ] Étapes `evaluer` et `backtest` (avec frais) face à « acheter et garder » — code écrit et testé (`tests/test_backtest.py` : frais, parts égales, conserver / pas d'avis), mais résultats non exploitables tant que la règle de décision n'est pas tranchée.
+- [x] Export des deux CSV (entraînement / test) pour l'exploration Orange — `data/orange/entrainement.csv` et `test.csv` (étiquette en clair).
+- Vérification : `pytest` → 16 passed. Chaque étape lancée à la main (`python -m src.<étape>`) → OK, résultats ci-dessous. `dvc repro` de bout en bout → **pas encore vérifié** : le 2026-12-07 vers 18 h, Yahoo Finance ne renvoyait plus aucune donnée (« possibly delisted; no price data found » pour les 13 tickers, même sur un mois), alors que la collecte avait marché une heure plus tôt. La collecte s'arrête alors avec une erreur claire. `data/brut/prix.csv` a été supprimé par DVC avant la relance : il faudra relancer `dvc repro` quand Yahoo répondra à nouveau.
 
 ### Étape 2 : MLflow, API, Docker, tests, CI
 - [ ] Tracking MLflow et registre (`conseiller`)
@@ -74,7 +74,22 @@ Légende : `[x]` fait et vérifié · `[ ]` à faire
 
 ## Résultats obtenus
 
-(Scores, backtests et mesures de réalisme, au fur et à mesure.)
+**Étape 1 — résultats provisoires (période de test 2024-01-02 → 2026-11-30, règle de projet.md).**
+Fréquence des classes : entraînement vendre 23,2 % / conserver 47,2 % / acheter 29,6 % ; test 22,6 % / 49,6 % / 27,9 %.
+
+| | F1 macro (test) | Brier | Taux « pas d'avis » | F1 macro avec avis |
+|---|---|---|---|---|
+| Conseiller (FLAML lgbm, calibré isotonique) | 0,225 | 0,624 | 97,8 % | 0,237 |
+| Baseline (régression logistique) | 0,284 | 0,623 | 70,0 % | 0,240 |
+
+F1 macro en validation walk-forward (FLAML) : 0,371. Configuration retenue : lgbm, 527 arbres, `learning_rate` = 1,0.
+
+Backtest (frais 0,1 %) : conseiller et baseline **0 opération** (aucun avis « acheter » au-dessus de 0,55) ; « acheter et garder » : +32,8 % (10,1 %/an), drawdown max −16,5 %, Sharpe 0,69.
+
+Diagnostic (scripts hors pipeline) :
+- après calibration, la probabilité d'« acheter » ou de « vendre » dépasse rarement 0,50 (maximum observé : 0,49 et 0,32 pour le conseiller) : avec un signal faible, les probabilités calibrées restent proches des fréquences de base, et « conserver » (≈ 47 %) gagne presque toujours ;
+- sans calibration, le même LightGBM a un F1 macro test de 0,343 (au-dessus de la baseline) ; c'est la règle « classe la plus probable après calibration » qui ramène tout à « conserver » ;
+- règle testée : choisir la classe dont la probabilité dépasse le plus sa fréquence de base → F1 test conseiller 0,336, baseline 0,366.
 
 ## Décisions prises en dehors de projet.md
 
@@ -85,7 +100,19 @@ Légende : `[x]` fait et vérifié · `[ ]` à faire
 - 2026-12-07 — **Le Dockerfile de l'étape 2 utilisera Python 3.12** (demande de l'utilisateur), pour rester aligné sur le venv et les versions figées de `requirements.txt`.
 - 2026-12-07 — **Remote DVC reporté** : l'utilisateur le configurera plus tard ; on travaille avec le cache DVC local en attendant.
 - 2026-12-07 — **Orange n'est pas dans `requirements.txt`** : c'est une application graphique d'exploration, installée à part si besoin ; elle ne sert pas au pipeline.
+- 2026-12-07 — **`periode.debut` = 2007-01-01** (au lieu de 2010) : projet.md veut couvrir 2008, et les variables sur 52 semaines demandent un an d'historique ; les premières lignes utilisables sont ainsi fin 2007. Choix laissé à Claude par l'utilisateur.
+- 2026-12-07 — **Test = à partir du 2024-01-01** (`decoupage.debut_test`), environ 3 ans ; **5 plis walk-forward** à fenêtre croissante dans l'entraînement, purgés de 5 jours, pour FLAML et la calibration. Choix laissé à Claude par l'utilisateur.
+- 2026-12-07 — **Nouveaux paramètres dans `params.yaml`** : `features` (fenêtres : rendements 1/5/20, MM 20/50, RSI 14, MACD 12/26/9, volatilité 20, bêta 60, 52 semaines = 252, report de 3 jours au plus), `decoupage`, `flaml` (300 s, lgbm + xgboost), `graine` = 42. Raison : aucune valeur en dur dans le code.
+- 2026-12-07 — **Variables sans unité** (rendements, rapports, MACD divisé par le prix) et **pas de nom d'action en variable** : un seul modèle pour toutes les actions, qui doit marcher sur des prix simulés.
+- 2026-12-07 — **pyarrow==26.0.1 ajouté** à `requirements.txt` (déjà installé comme dépendance de MLflow ; utilisé directement pour le parquet).
+- 2026-12-07 — **Courbes de fiabilité et de backtest en CSV lus par `dvc plots`**, pas de matplotlib (pas de nouvelle dépendance).
+- 2026-12-07 — **Backtest** : décision tous les 5 jours au cours de clôture, parts égales, pas de vente à découvert ; « conserver » et « pas d'avis » gardent la position ; frais sur chaque achat et vente ; « acheter et garder » paie les frais d'entrée, pas de frais de sortie (comme une partie évaluée en fin de jeu). Sharpe annualisé sur 252 jours, taux sans risque nul, mis à 0 si aucune position n'est prise.
+- 2026-12-07 — **FLAML sans journalisation MLflow** (`mlflow_logging=False`) : MLflow est prévu à l'étape 2.
 
 ## Problèmes ouverts / questions pour l'utilisateur
 
-(Rien pour l'instant.)
+1. **Règle de décision du conseiller (bloquant, touche projet.md).** Avec « classe la plus probable après calibration » et « pas d'avis si probabilité < 0,55 », le conseiller dit presque toujours « conserver » ou « pas d'avis » : le backtest ne fait aucune opération et la règle de validation sur le Sharpe ne peut pas départager les modèles. Il faut choisir une règle (voir le récapitulatif de la session du 2026-12-07).
+2. **Qualité du conseiller.** Le conseiller calibré est moins bon que la baseline sur le test. Pistes de mon côté (sans changer projet.md) : calibrer sur la dernière année purgée de l'entraînement plutôt qu'en moyenne de 5 plis (les premiers plis sont petits), et borner l'espace de recherche de FLAML (`learning_rate` = 1,0 retenu).
+3. **Reproductibilité de FLAML.** La recherche est limitée en temps (300 s), donc deux `dvc repro` peuvent donner deux modèles différents. Proposition : limiter par nombre d'essais (`max_iter`) plutôt que par temps.
+4. **Yahoo Finance indisponible** (2026-12-07, vers 18 h) : `dvc repro` bloqué à l'étape `collecter`. Il suffit de relancer plus tard. Une fois l'instantané dans le cache DVC, un échec de collecte n'effacera plus les données (`dvc checkout` les restaure).
+5. **Dernier jour collecté** : yfinance peut renvoyer un cours de la séance en cours si la collecte a lieu pendant les heures de bourse. Sans effet sur l'étape 1 (les 5 derniers jours n'ont pas d'étiquette), à traiter avec Prefect (étape 4).
