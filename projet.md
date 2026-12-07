@@ -6,10 +6,12 @@ Un jeu de bourse. Le joueur reçoit un capital fictif de **10 000 €**. Il ach�
 
 - La partie **démarre à la dernière date de données réelles**. Les prix futurs de l'indice et des actions sont **générés par un modèle d'IA** (le générateur).
 - Un **conseiller IA** affiche un **voyant** pour chaque action :
-  - 🟢 Acheter : hausse de plus de 2 % attendue à 5 jours
-  - ⚪ Conserver : variation attendue entre -2 % et +2 %
-  - 🔴 Vendre : baisse de plus de 2 % attendue
-  - ⚫ Pas d'avis : le modèle n'est pas assez sûr (probabilité calibrée < 0,55)
+  - 🟢 Acheter : hausse de plus de 2 % à 5 jours
+  - ⚪ Conserver : variation entre -2 % et +2 %
+  - 🔴 Vendre : baisse de plus de 2 %
+  - ⚫ Pas d'avis : le modèle n'apporte pas assez d'information
+
+  **Règle de décision :** le voyant affiche la classe dont la **probabilité calibrée dépasse le plus sa fréquence de base** (fréquence de la classe dans les données d'entraînement). Si cet écart est sous le seuil `seuil_confiance`, le voyant est ⚫. Le seuil est choisi sur la période de validation, jamais sur le test.
 - Un bouton **« Pourquoi ? »** affiche la probabilité et 2 ou 3 raisons tirées de SHAP. Elles sont rédigées à partir de phrases-modèles, sans LLM.
 - En fin de partie, on compare le joueur, le conseiller et la stratégie « acheter et garder ». Les frais sont inclus dans la comparaison.
 
@@ -130,7 +132,7 @@ indice: "^FCHI"
 periode: { debut: "2010-01-01", fin: null }
 horizon: 5                # jours
 seuil: 0.02               # ±2 %
-seuil_confiance: 0.55
+seuil_confiance: [0.0, 0.02, 0.04, 0.06, 0.08, 0.10]  # écart minimal (points de probabilité) au-dessus de la fréquence de base ; valeur choisie sur la validation
 purge: 5                  # jours entre entraînement et test
 quantiles: [0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95]
 frais: 0.001              # 0,1 %

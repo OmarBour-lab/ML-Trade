@@ -1,1 +1,4 @@
-
+[core]
+    remote = stockage
+['remote "stockage"']
+    url = ../../dvc-stockage

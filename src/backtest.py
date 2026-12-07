@@ -1,6 +1,7 @@
-"""Étape DVC `backtest` : conseiller, baseline et « acheter et garder », frais inclus.
+"""Étape DVC `backtest` : conseiller, baseline et « acheter et garder », frais inclus,
+sur la période de test (évaluée une seule fois, aucun choix n'y est fait).
 
-Règles (période de test) :
+Règles :
 - capital réparti à parts égales entre les actions, au départ en liquide ;
 - une décision tous les `horizon` jours, au cours de clôture du jour de décision ;
 - « acheter » : position ouverte ; « vendre » : retour en liquide (pas de vente à
@@ -13,9 +14,9 @@ import json
 import numpy as np
 import pandas as pd
 
-from src.evaluer import avis
-from src.modeles import charger_modele, colonnes_variables
+from src.modeles import charger_modele, charger_regles, colonnes_variables
 from src.parametres import RACINE, lire_parametres
+from src.regle import avis
 
 VENDRE, ACHETER = 0, 2
 
@@ -50,28 +51,43 @@ def mesures(valeur, nb_operations, jours_par_an):
     }
 
 
+def backtester(periode, prix, modele, frequences, seuil, p):
+    """Backtest d'un modèle sur une période (validation ou test). Renvoie (mesures, courbe)."""
+    dates = pd.DatetimeIndex(sorted(periode["date"].unique()))
+    prix = prix.loc[dates, p["actions"]]
+    decisions = periode[periode["date"].isin(dates[:: p["horizon"]])]
+    probas = modele.predict_proba(decisions[colonnes_variables(decisions)])
+    a = decisions[["date", "action"]].assign(avis=avis(probas, frequences, seuil))
+    avis_par_date = a.pivot(index="date", columns="action", values="avis")[p["actions"]]
+    valeur, nb = simuler(prix, positions_depuis_avis(avis_par_date, dates), p["frais"])
+    return mesures(valeur, nb, p["features"]["annee"]), valeur  # 252 jours de bourse par an
+
+
+def acheter_et_garder(periode, prix, p):
+    dates = pd.DatetimeIndex(sorted(periode["date"].unique()))
+    prix = prix.loc[dates, p["actions"]]
+    valeur, nb = simuler(prix, pd.DataFrame(1.0, index=dates, columns=p["actions"]), p["frais"])
+    return mesures(valeur, nb, p["features"]["annee"]), valeur
+
+
+def lire_prix():
+    return pd.read_csv(RACINE / "data" / "brut" / "prix.csv", index_col="date", parse_dates=True)
+
+
 if __name__ == "__main__":
     p = lire_parametres()
     test = pd.read_parquet(RACINE / "data" / "features" / "test.parquet")
-    prix = pd.read_csv(RACINE / "data" / "brut" / "prix.csv", index_col="date", parse_dates=True)
-    dates = pd.DatetimeIndex(sorted(test["date"].unique()))
-    prix = prix.loc[dates, p["actions"]]
-    dates_decision = dates[:: p["horizon"]]
-    decisions = test[test["date"].isin(dates_decision)]
-    jours_par_an = p["features"]["annee"]  # 252 jours de bourse
+    prix = lire_prix()
+    regles = charger_regles()
 
     resultats, courbes = {}, {}
     for nom in ("conseiller", "baseline"):
-        probas = charger_modele(nom).predict_proba(decisions[colonnes_variables(decisions)])
-        a = decisions[["date", "action"]].assign(avis=avis(probas, p["seuil_confiance"]))
-        avis_par_date = a.pivot(index="date", columns="action", values="avis")[p["actions"]]
-        valeur, nb = simuler(prix, positions_depuis_avis(avis_par_date, dates), p["frais"])
-        resultats[nom], courbes[nom] = mesures(valeur, nb, jours_par_an), valeur
-
-    toujours = pd.DataFrame(1.0, index=dates, columns=p["actions"])
-    valeur, nb = simuler(prix, toujours, p["frais"])
-    resultats["acheter_et_garder"], courbes["acheter_et_garder"] = mesures(valeur, nb, jours_par_an), valeur
-    resultats["periode"] = {"debut": str(dates[0].date()), "fin": str(dates[-1].date())}
+        r = regles[nom]
+        resultats[nom], courbes[nom] = backtester(
+            test, prix, charger_modele(nom), regles["frequences"], r["seuil"], p
+        )
+    resultats["acheter_et_garder"], courbes["acheter_et_garder"] = acheter_et_garder(test, prix, p)
+    resultats["periode"] = {"debut": str(test["date"].min().date()), "fin": str(test["date"].max().date())}
 
     (RACINE / "metriques").mkdir(exist_ok=True)
     (RACINE / "metriques" / "backtest.json").write_text(json.dumps(resultats, indent=2), encoding="utf-8")

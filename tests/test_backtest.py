@@ -2,9 +2,6 @@ import pandas as pd
 import pytest
 
 from src.backtest import positions_depuis_avis, simuler
-from src.evaluer import avis
-
-import numpy as np
 
 DATES = pd.bdate_range("2024-01-01", periods=4)
 
@@ -36,8 +33,3 @@ def test_portefeuille_a_parts_egales():
 def test_conserver_et_pas_d_avis_gardent_la_position():
     avis_par_date = pd.DataFrame({"A": [2, 1, -1, 0]}, index=DATES)  # acheter, conserver, pas d'avis, vendre
     assert positions_depuis_avis(avis_par_date, DATES)["A"].tolist() == [1, 1, 1, 0]
-
-
-def test_pas_d_avis_sous_le_seuil():
-    probas = np.array([[0.2, 0.3, 0.5], [0.1, 0.2, 0.7]])
-    assert avis(probas, 0.55).tolist() == [-1, 2]

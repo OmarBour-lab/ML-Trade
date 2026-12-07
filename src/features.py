@@ -7,7 +7,7 @@ rapports), car un seul modèle sert pour toutes les actions.
 import numpy as np
 import pandas as pd
 
-from src.decoupage import separer_entrainement_test
+from src.decoupage import decouper
 from src.parametres import RACINE, lire_parametres
 
 CLASSES = {0: "vendre", 1: "conserver", 2: "acheter"}
@@ -86,18 +86,25 @@ if __name__ == "__main__":
     p = lire_parametres()
     prix = pd.read_csv(RACINE / "data" / "brut" / "prix.csv", index_col="date", parse_dates=True)
     jeu = construire_jeu(prix, p)
-    entrainement, test = separer_entrainement_test(
-        jeu, pd.Timestamp(p["decoupage"]["debut_test"]), p["purge"]
-    )
+    d = p["decoupage"]
+    periodes = dict(zip(
+        ("apprentissage", "validation", "test"),
+        decouper(jeu, pd.Timestamp(d["debut_validation"]), pd.Timestamp(d["debut_test"]), p["purge"]),
+    ))
     dossier = RACINE / "data" / "features"
     dossier.mkdir(parents=True, exist_ok=True)
-    entrainement.to_parquet(dossier / "entrainement.parquet", index=False)
-    test.to_parquet(dossier / "test.parquet", index=False)
-    # Export pour l'exploration dans Orange (étiquette en clair)
+    for nom, df in periodes.items():
+        df.to_parquet(dossier / f"{nom}.parquet", index=False)
+    # Export pour l'exploration dans Orange (étiquette en clair) :
+    # entraînement = apprentissage + validation, test à part.
     orange = RACINE / "data" / "orange"
     orange.mkdir(parents=True, exist_ok=True)
-    for nom, df in [("entrainement", entrainement), ("test", test)]:
+    exports = {
+        "entrainement": pd.concat([periodes["apprentissage"], periodes["validation"]]),
+        "test": periodes["test"],
+    }
+    for nom, df in exports.items():
         df.assign(etiquette=df["etiquette"].map(CLASSES)).to_csv(orange / f"{nom}.csv", index=False)
-    for nom, df in [("Entraînement", entrainement), ("Test", test)]:
+    for nom, df in periodes.items():
         repartition = df["etiquette"].map(CLASSES).value_counts(normalize=True).round(3).to_dict()
         print(f"{nom} : {len(df)} lignes, {df['date'].min().date()} -> {df['date'].max().date()}, {repartition}")

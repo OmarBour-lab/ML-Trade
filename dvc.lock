@@ -1,0 +1,298 @@
+schema: '2.0'
+stages:
+  collecter:
+    cmd: python -m src.collecter
+    deps:
+    - path: src/collecter.py
+      hash: md5
+      md5: cc7e0af19f9866e45be23679d1e879f4
+      size: 2900
+    params:
+      params.yaml:
+        actions:
+        - MC.PA
+        - OR.PA
+        - TTE.PA
+        - SAN.PA
+        - AIR.PA
+        - BNP.PA
+        - SU.PA
+        - AI.PA
+        - RMS.PA
+        - CS.PA
+        - DG.PA
+        - SAF.PA
+        collecte:
+          tentatives: 4
+          attente: 60
+        features.remplissage_max: 3
+        indice: ^FCHI
+        periode:
+          debut: '2007-01-01'
+          fin:
+    outs:
+    - path: data/brut/prix.csv
+      hash: md5
+      md5: 28a982ab385c83d387ae068497e27f9b
+      size: 1256662
+  features:
+    cmd: python -m src.features
+    deps:
+    - path: data/brut/prix.csv
+      hash: md5
+      md5: 28a982ab385c83d387ae068497e27f9b
+      size: 1256662
+    - path: src/decoupage.py
+      hash: md5
+      md5: d9041970a6db03dfec61e2b34f9c862d
+      size: 1228
+    - path: src/features.py
+      hash: md5
+      md5: c008a233e245bcf707249ef17564a333
+      size: 4839
+    params:
+      params.yaml:
+        actions:
+        - MC.PA
+        - OR.PA
+        - TTE.PA
+        - SAN.PA
+        - AIR.PA
+        - BNP.PA
+        - SU.PA
+        - AI.PA
+        - RMS.PA
+        - CS.PA
+        - DG.PA
+        - SAF.PA
+        decoupage:
+          debut_validation: '2023-01-01'
+          debut_test: '2024-01-01'
+        features:
+          rendements:
+          - 1
+          - 5
+          - 20
+          mm:
+          - 20
+          - 50
+          rsi: 14
+          macd:
+          - 12
+          - 26
+          - 9
+          volatilite: 20
+          beta: 60
+          annee: 252
+          remplissage_max: 3
+        horizon: 5
+        indice: ^FCHI
+        purge: 5
+        seuil: 0.02
+    outs:
+    - path: data/features/apprentissage.parquet
+      hash: md5
+      md5: 01e97523cfe493638d839fb1ab604a45
+      size: 6068143
+    - path: data/features/test.parquet
+      hash: md5
+      md5: 21728837f78f4fdfc26f7b05795ccfac
+      size: 1163767
+    - path: data/features/validation.parquet
+      hash: md5
+      md5: 9db86fbbe2d28c82d973f7d4a0787f9b
+      size: 388356
+    - path: data/orange/entrainement.csv
+      hash: md5
+      md5: 1ca5a5a7f944aae3ba2b8236fe2cf463
+      size: 17515371
+    - path: data/orange/test.csv
+      hash: md5
+      md5: 4e431a0bcd8a066d1433c24d13f44ee7
+      size: 3204407
+  entrainer_conseiller:
+    cmd: python -m src.entrainer_conseiller
+    deps:
+    - path: data/brut/prix.csv
+      hash: md5
+      md5: 28a982ab385c83d387ae068497e27f9b
+      size: 1256662
+    - path: data/features/apprentissage.parquet
+      hash: md5
+      md5: 01e97523cfe493638d839fb1ab604a45
+      size: 6068143
+    - path: data/features/validation.parquet
+      hash: md5
+      md5: 9db86fbbe2d28c82d973f7d4a0787f9b
+      size: 388356
+    - path: src/backtest.py
+      hash: md5
+      md5: f21ca4b524846de8ae1f50793f65871a
+      size: 4479
+    - path: src/entrainer_conseiller.py
+      hash: md5
+      md5: 2933202007f9339e9251c0ab35db994f
+      size: 6186
+    - path: src/modeles.py
+      hash: md5
+      md5: 81dd73d899383956defa0c34befe360c
+      size: 1100
+    - path: src/regle.py
+      hash: md5
+      md5: 20e22a9eeb43ad1b0ec846857058b267
+      size: 1192
+    params:
+      params.yaml:
+        actions:
+        - MC.PA
+        - OR.PA
+        - TTE.PA
+        - SAN.PA
+        - AIR.PA
+        - BNP.PA
+        - SU.PA
+        - AI.PA
+        - RMS.PA
+        - CS.PA
+        - DG.PA
+        - SAF.PA
+        features.annee: 252
+        flaml:
+          max_iter: 20
+          estimateurs:
+          - lgbm
+          - xgboost
+          learning_rate_max: 0.1
+          n_estimators_max: 500
+          min_child_samples_min: 50
+          n_jobs: 8
+        frais: 0.001
+        graine: 42
+        horizon: 5
+        marge_validation: 0.02
+        seuil_confiance:
+        - 0.0
+        - 0.02
+        - 0.04
+        - 0.06
+        - 0.08
+        - 0.1
+    outs:
+    - path: metriques/validation.json
+      hash: md5
+      md5: 8785b7906eadbc068f2be4049971512c
+      size: 2142
+    - path: models/baseline.skops
+      hash: md5
+      md5: f2f32348ee2c49fd3cfc1776205e8fcd
+      size: 108504
+    - path: models/conseiller.json
+      hash: md5
+      md5: 9a459cf8bfcdd4434b968ba9c532c9ea
+      size: 205
+    - path: models/conseiller.skops
+      hash: md5
+      md5: d2ccdc324216737482607f8813014d15
+      size: 108504
+  evaluer:
+    cmd: python -m src.evaluer
+    deps:
+    - path: data/features/test.parquet
+      hash: md5
+      md5: 21728837f78f4fdfc26f7b05795ccfac
+      size: 1163767
+    - path: models/baseline.skops
+      hash: md5
+      md5: f2f32348ee2c49fd3cfc1776205e8fcd
+      size: 108504
+    - path: models/conseiller.json
+      hash: md5
+      md5: 9a459cf8bfcdd4434b968ba9c532c9ea
+      size: 205
+    - path: models/conseiller.skops
+      hash: md5
+      md5: d2ccdc324216737482607f8813014d15
+      size: 108504
+    - path: src/evaluer.py
+      hash: md5
+      md5: 1997e8d8693a044f91c4cdaf9460713b
+      size: 2607
+    - path: src/modeles.py
+      hash: md5
+      md5: 81dd73d899383956defa0c34befe360c
+      size: 1100
+    - path: src/regle.py
+      hash: md5
+      md5: 20e22a9eeb43ad1b0ec846857058b267
+      size: 1192
+    outs:
+    - path: metriques/evaluation.json
+      hash: md5
+      md5: 8ec62f62e6077283037a79082136e042
+      size: 717
+    - path: plots/fiabilite.csv
+      hash: md5
+      md5: e44af5d36c3533b0a6f6341b7d390c84
+      size: 2036
+  backtest:
+    cmd: python -m src.backtest
+    deps:
+    - path: data/brut/prix.csv
+      hash: md5
+      md5: 28a982ab385c83d387ae068497e27f9b
+      size: 1256662
+    - path: data/features/test.parquet
+      hash: md5
+      md5: 21728837f78f4fdfc26f7b05795ccfac
+      size: 1163767
+    - path: models/baseline.skops
+      hash: md5
+      md5: f2f32348ee2c49fd3cfc1776205e8fcd
+      size: 108504
+    - path: models/conseiller.json
+      hash: md5
+      md5: 9a459cf8bfcdd4434b968ba9c532c9ea
+      size: 205
+    - path: models/conseiller.skops
+      hash: md5
+      md5: d2ccdc324216737482607f8813014d15
+      size: 108504
+    - path: src/backtest.py
+      hash: md5
+      md5: f21ca4b524846de8ae1f50793f65871a
+      size: 4479
+    - path: src/modeles.py
+      hash: md5
+      md5: 81dd73d899383956defa0c34befe360c
+      size: 1100
+    - path: src/regle.py
+      hash: md5
+      md5: 20e22a9eeb43ad1b0ec846857058b267
+      size: 1192
+    params:
+      params.yaml:
+        actions:
+        - MC.PA
+        - OR.PA
+        - TTE.PA
+        - SAN.PA
+        - AIR.PA
+        - BNP.PA
+        - SU.PA
+        - AI.PA
+        - RMS.PA
+        - CS.PA
+        - DG.PA
+        - SAF.PA
+        features.annee: 252
+        frais: 0.001
+        horizon: 5
+    outs:
+    - path: metriques/backtest.json
+      hash: md5
+      md5: 2588181512fbc6e89361ce23416a7203
+      size: 606
+    - path: plots/backtest.csv
+      hash: md5
+      md5: 19042fb043f87a7af776db67d0a439f8
+      size: 26548

@@ -1,0 +1,32 @@
+{
+  "conseiller": {
+    "modele": "baseline",
+    "seuil": 0.04,
+    "f1_macro_regle": 0.3138,
+    "f1_macro_brut": 0.2667,
+    "brier": 0.6287,
+    "taux_pas_d_avis": 0.0442,
+    "f1_macro_avec_avis": 0.3153,
+    "repartition_avis": {
+      "vendre": 0.0,
+      "conserver": 0.6858,
+      "acheter": 0.27,
+      "pas_d_avis": 0.0442
+    }
+  },
+  "baseline": {
+    "modele": "baseline",
+    "seuil": 0.04,
+    "f1_macro_regle": 0.3138,
+    "f1_macro_brut": 0.2667,
+    "brier": 0.6287,
+    "taux_pas_d_avis": 0.0442,
+    "f1_macro_avec_avis": 0.3153,
+    "repartition_avis": {
+      "vendre": 0.0,
+      "conserver": 0.6858,
+      "acheter": 0.27,
+      "pas_d_avis": 0.0442
+    }
+  }
+}

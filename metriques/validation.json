@@ -1,0 +1,75 @@
+{
+  "modele_retenu": "baseline",
+  "flaml_accepte": false,
+  "raison": "le meilleur candidat FLAML ne bat pas la baseline : la baseline est retenue (r\u00e8gle de validation)",
+  "baseline": {
+    "modele": "baseline",
+    "seuil": 0.04,
+    "f1_macro_regle": 0.3152,
+    "sharpe_backtest": 1.3209,
+    "backtest": {
+      "rendement_total": 0.1565,
+      "rendement_annualise": 0.1586,
+      "drawdown_max": -0.0757,
+      "sharpe": 1.3209,
+      "nombre_operations": 12
+    }
+  },
+  "candidats_flaml": [
+    {
+      "modele": "flaml_lgbm",
+      "seuil": 0.0,
+      "f1_macro_regle": 0.2815,
+      "sharpe_backtest": 1.2815,
+      "backtest": {
+        "rendement_total": 0.1396,
+        "rendement_annualise": 0.1414,
+        "drawdown_max": -0.0709,
+        "sharpe": 1.2815,
+        "nombre_operations": 11
+      },
+      "recherche": {
+        "configuration": {
+          "n_estimators": 4,
+          "num_leaves": 4,
+          "min_child_samples": 50,
+          "learning_rate": 0.05000000000000001,
+          "log_max_bin": 8,
+          "colsample_bytree": 1.0,
+          "reg_alpha": 0.0009765625,
+          "reg_lambda": 1.0,
+          "deterministic": true,
+          "force_row_wise": true
+        },
+        "f1_macro_brut_validation": 0.2386
+      }
+    },
+    {
+      "modele": "flaml_xgboost",
+      "seuil": 0.0,
+      "f1_macro_regle": 0.2526,
+      "sharpe_backtest": 1.0347,
+      "backtest": {
+        "rendement_total": 0.0633,
+        "rendement_annualise": 0.0641,
+        "drawdown_max": -0.0586,
+        "sharpe": 1.0347,
+        "nombre_operations": 9
+      },
+      "recherche": {
+        "configuration": {
+          "n_estimators": 4,
+          "max_leaves": 5555,
+          "min_child_weight": 0.9112630126616004,
+          "learning_rate": 0.1,
+          "subsample": 0.7784001966648071,
+          "colsample_bylevel": 1.0,
+          "colsample_bytree": 0.8578594954535861,
+          "reg_alpha": 0.017884175259528564,
+          "reg_lambda": 0.5135602909995449
+        },
+        "f1_macro_brut_validation": 0.3363
+      }
+    }
+  ]
+}

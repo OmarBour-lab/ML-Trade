@@ -1,0 +1,27 @@
+{
+  "conseiller": {
+    "rendement_total": 0.2773,
+    "rendement_annualise": 0.0864,
+    "drawdown_max": -0.163,
+    "sharpe": 0.6386,
+    "nombre_operations": 12
+  },
+  "baseline": {
+    "rendement_total": 0.2773,
+    "rendement_annualise": 0.0864,
+    "drawdown_max": -0.163,
+    "sharpe": 0.6386,
+    "nombre_operations": 12
+  },
+  "acheter_et_garder": {
+    "rendement_total": 0.3283,
+    "rendement_annualise": 0.1009,
+    "drawdown_max": -0.1649,
+    "sharpe": 0.6941,
+    "nombre_operations": 12
+  },
+  "periode": {
+    "debut": "2024-01-02",
+    "fin": "2026-11-30"
+  }
+}

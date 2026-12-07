@@ -2,94 +2,107 @@ stages:
   collecter:
     cmd: python -m src.collecter
     deps:
-      - src/collecter.py
+    - src/collecter.py
     params:
-      - actions
-      - indice
-      - periode
-      - features.remplissage_max
+    - actions
+    - collecte
+    - features.remplissage_max
+    - indice
+    - periode
     outs:
-      - data/brut/prix.csv
+    - data/brut/prix.csv:
+        persist: true    # un échec de collecte n'efface pas l'instantané
 
+    frozen: true
   features:
     cmd: python -m src.features
     deps:
-      - src/features.py
-      - src/decoupage.py
-      - data/brut/prix.csv
+    - src/features.py
+    - src/decoupage.py
+    - data/brut/prix.csv
     params:
-      - actions
-      - indice
-      - horizon
-      - seuil
-      - purge
-      - features
-      - decoupage.debut_test
+    - actions
+    - indice
+    - horizon
+    - seuil
+    - purge
+    - features
+    - decoupage
     outs:
-      - data/features/entrainement.parquet
-      - data/features/test.parquet
-      - data/orange/entrainement.csv
-      - data/orange/test.csv
+    - data/features/apprentissage.parquet
+    - data/features/validation.parquet
+    - data/features/test.parquet
+    - data/orange/entrainement.csv
+    - data/orange/test.csv
 
+  # Ne lit jamais le test : tous les choix se font sur la validation.
   entrainer_conseiller:
     cmd: python -m src.entrainer_conseiller
     deps:
-      - src/entrainer_conseiller.py
-      - src/decoupage.py
-      - src/modeles.py
-      - data/features/entrainement.parquet
+    - src/entrainer_conseiller.py
+    - src/regle.py
+    - src/backtest.py
+    - src/modeles.py
+    - data/brut/prix.csv
+    - data/features/apprentissage.parquet
+    - data/features/validation.parquet
     params:
-      - purge
-      - decoupage.n_plis
-      - flaml
-      - graine
+    - actions
+    - horizon
+    - frais
+    - features.annee
+    - seuil_confiance
+    - marge_validation
+    - flaml
+    - graine
     outs:
-      - models/baseline.skops
-      - models/conseiller.skops
+    - models/baseline.skops
+    - models/conseiller.skops
+    - models/conseiller.json
     metrics:
-      - metriques/entrainement.json:
-          cache: false
+    - metriques/validation.json:
+        cache: false
 
   evaluer:
     cmd: python -m src.evaluer
     deps:
-      - src/evaluer.py
-      - src/modeles.py
-      - data/features/test.parquet
-      - models/baseline.skops
-      - models/conseiller.skops
-    params:
-      - seuil_confiance
+    - src/evaluer.py
+    - src/regle.py
+    - src/modeles.py
+    - data/features/test.parquet
+    - models/baseline.skops
+    - models/conseiller.skops
+    - models/conseiller.json
     metrics:
-      - metriques/evaluation.json:
-          cache: false
+    - metriques/evaluation.json:
+        cache: false
     plots:
-      - plots/fiabilite.csv:
-          cache: false
-          template: scatter
-          x: proba_predite
-          y: frequence_observee
+    - plots/fiabilite.csv:
+        cache: false
+        template: scatter
+        x: proba_predite
+        y: frequence_observee
 
   backtest:
     cmd: python -m src.backtest
     deps:
-      - src/backtest.py
-      - src/evaluer.py
-      - src/modeles.py
-      - data/brut/prix.csv
-      - data/features/test.parquet
-      - models/baseline.skops
-      - models/conseiller.skops
+    - src/backtest.py
+    - src/regle.py
+    - src/modeles.py
+    - data/brut/prix.csv
+    - data/features/test.parquet
+    - models/baseline.skops
+    - models/conseiller.skops
+    - models/conseiller.json
     params:
-      - actions
-      - horizon
-      - seuil_confiance
-      - frais
-      - features.annee
+    - actions
+    - horizon
+    - frais
+    - features.annee
     metrics:
-      - metriques/backtest.json:
-          cache: false
+    - metriques/backtest.json:
+        cache: false
     plots:
-      - plots/backtest.csv:
-          cache: false
-          x: date
+    - plots/backtest.csv:
+        cache: false
+        x: date
