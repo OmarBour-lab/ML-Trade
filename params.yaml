@@ -1,0 +1,23 @@
+# Paramètres du projet (source : projet.md). Aucune valeur en dur dans le code.
+actions:                  # 12 actions liquides du CAC 40 (tickers Yahoo Finance)
+  - MC.PA                 # LVMH
+  - OR.PA                 # L'Oréal
+  - TTE.PA                # TotalEnergies
+  - SAN.PA                # Sanofi
+  - AIR.PA                # Airbus
+  - BNP.PA                # BNP Paribas
+  - SU.PA                 # Schneider Electric
+  - AI.PA                 # Air Liquide
+  - RMS.PA                # Hermès
+  - CS.PA                 # AXA
+  - DG.PA                 # Vinci
+  - SAF.PA                # Safran
+indice: "^FCHI"
+periode: { debut: "2010-01-01", fin: null }
+horizon: 5                # jours
+seuil: 0.02               # ±2 %
+seuil_confiance: 0.55
+purge: 5                  # jours entre entraînement et test
+quantiles: [0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95]
+frais: 0.001              # 0,1 %
+marge_validation: 0.02    # gain minimal de F1 macro face à la baseline

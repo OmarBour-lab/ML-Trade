@@ -1,0 +1,22 @@
+# Environnement Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Les sorties du pipeline (données, modèles) sont ignorées automatiquement
+# par DVC via des .gitignore locaux.
+
+# MLflow (stockage local)
+mlruns/
+mlartifacts/
+
+# Expo / Node
+node_modules/
+.expo/
+
+# Divers
+.env
+.DS_Store
+Thumbs.db

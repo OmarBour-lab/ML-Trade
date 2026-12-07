@@ -1,0 +1,27 @@
+# Dépendances directes du projet, figées avec == (Python 3.12)
+# Données et calcul
+numpy==2.5.5
+pandas==2.3.3                 # < 3 : Evidently 0.7 importe une fonction retirée de pandas 3
+scipy==1.18.1
+PyYAML==6.0.4
+yfinance==1.8.0
+# Modélisation
+scikit-learn==1.9.1
+FLAML==2.8.0
+lightgbm==4.7.0
+xgboost==2.1.4
+shap==0.54.1
+skops==0.16.0
+# MLOps
+mlflow==3.18.0
+dvc==3.67.1
+prefect==3.9.6
+evidently==0.7.23
+# API
+fastapi==0.165.2
+uvicorn==0.56.0
+pydantic==2.14.4
+slowapi==0.1.10
+# Tests
+pytest==9.2.0
+httpx==0.29.0
