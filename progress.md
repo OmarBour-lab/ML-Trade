@@ -12,7 +12,7 @@
 
 - Où j'en suis : pas commencée. L'étape 2 est terminée et vérifiée (commit en attente de l'accord de l'utilisateur).
 - Reste à faire : tout le plan de l'étape 3 ci-dessous.
-- Reste de l'étape 2 qui dépend de l'utilisateur : créer le dépôt GitHub et pousser, pour voir le workflow CI tourner sur GitHub (validé en local seulement).
+- Étape 2 poussée sur GitHub (`OmarBour-lab/ML-Trade`). Premier passage de la CI : `tests` et `docker` OK, `dvc` en échec (fins de ligne, voir « Décisions ») ; correctif vérifié dans un conteneur Linux, à pousser.
 
 ---
 
@@ -54,7 +54,7 @@ Légende : `[x]` fait et vérifié · `[ ]` à faire
   - `pytest` → **39 passed** ; `dvc status` → « Data and pipelines are up to date » ; `dvc push` → « 1 file pushed ».
   - `docker build -t ml-trade-api .` → code 0 (image de 2,07 Go) ; `docker run -p 8000:8000 ml-trade-api` puis `curl localhost:8000/health` → `{"statut":"ok","version_modeles":{"conseiller":"1"}}`.
   - Sur le conteneur : `/actions` → 12 actions, 260 jours (2025-12-01 → 2026-12-07) ; `/conseil` avec ces prix → HTTP 200 en 0,10 s (8 conserver, 3 acheter, 1 pas d'avis) ; historique trop court → HTTP 422 « historique trop court : au moins 252 prix sont nécessaires » ; préflight CORS depuis `http://localhost:8081` → `access-control-allow-origin` présent.
-  - Workflow CI : YAML valide ; ses commandes rejouées dans un clone propre sans données ni modèles → `pytest` 39 passed, `dvc dag` code 0, contrôle `dvc status` OK ; contre-épreuve : en modifiant `src/regle.py`, le contrôle détecte « modified » et échoue. **Pas encore exécuté sur GitHub** (pas de dépôt distant).
+  - Workflow CI : sur GitHub (run 47945856253), `tests` ✔ et `docker` ✔, `dvc` ✘ à cause des fins de ligne (corrigé, voir « Décisions » ; le job `dvc` rejoué dans un conteneur Linux `python:3.12` passe) ; YAML valide ; ses commandes rejouées dans un clone propre sans données ni modèles → `pytest` 39 passed, `dvc dag` code 0, contrôle `dvc status` OK ; contre-épreuve : en modifiant `src/regle.py`, le contrôle détecte « modified » et échoue.
 
 ### Étape 3 : générateur
 - [ ] Baseline : bootstrap par blocs
@@ -148,6 +148,7 @@ Lecture : le conseiller ne dit jamais « vendre » sur le test, n'achète que l�
 - 2026-12-07 — **`requirements-api.txt`** (validé par l'utilisateur) : sous-ensemble de `requirements.txt` pour l'image, mêmes versions en `==`, alignement vérifié par `tests/test_requirements.py`. LightGBM et XGBoost y sont pour pouvoir charger un conseiller FLAML s'il est retenu.
 - 2026-12-07 — **L'API charge le modèle elle-même** (`charger_modeles(dossier)` dans `api/main.py`) au lieu de modifier `src/modeles.py` : `entrainer_conseiller`, `evaluer` et `backtest` dépendent de ce fichier dans DVC, et le modifier aurait relancé 23 min d'entraînement. Les tests pointent ainsi l'API vers un dossier de modèles synthétiques.
 - 2026-12-07 — **CI sans données** : l'image est seulement construite (les modèles DVC ne sont pas accessibles, le remote est local). `dvc repro --dry` remplacé par `dvc dag` + `dvc status` sans « modified » ni « new » : `repro --dry` échoue sans `prix.csv` (étape `collecter` gelée), testé dans un clone propre. Écart par rapport à `projet.md` (« `dvc status` / `dvc repro --dry` »).
+- 2026-12-07 — **Fins de ligne fixées par `.gitattributes`** : avec `core.autocrlf=true`, certains fichiers étaient en CRLF sous Windows et en LF dans le dépôt (`src/features.py` ressorti par git, `metriques/*.json` écrits en CRLF par Python). DVC calcule le md5 octet par octet, donc la CI Linux les voyait « modifiés ». Correctif : LF partout pour le code et les textes, octets gardés tels quels (`-text`) pour `metriques/` et `plots/` (sorties suivies par git et dépendances DVC) ; fichiers ramenés en LF (dont `projet.md`, fins de ligne seulement, contenu inchangé), puis `dvc commit -f features` pour mettre à jour le md5 de `src/features.py` (aucun réentraînement : seules les fins de ligne ont changé). Le code de l'étape 1 n'est pas modifié.
 - 2026-12-07 — **Gestionnaire 429 synchrone** : `SlowAPIMiddleware` ignore les gestionnaires asynchrones et renverrait son message anglais.
 
 ## Problèmes ouverts / questions pour l'utilisateur
@@ -156,6 +157,6 @@ Lecture : le conseiller ne dit jamais « vendre » sur le test, n'achète que l�
 2. **Scores de validation un peu optimistes** : calibration, choix du seuil et choix du modèle utilisent tous 2023. Le test (évalué une fois) reste l'estimation honnête.
 3. **Recherche FLAML courte** : avec 20 essais, le meilleur lgbm est sa configuration de départ (4 arbres). Ça n'a pas changé la décision (la baseline gagne dans les deux réglages), mais si on veut un vrai concurrent à la baseline, il faudra plus d'essais ou d'autres variables, au prix du temps.
 4. **Dernier jour collecté** : yfinance peut renvoyer un cours de la séance en cours si la collecte a lieu pendant les heures de bourse. Sans effet sur l'étape 1 (les 5 derniers jours n'ont pas d'étiquette), à traiter avec Prefect (étape 4). Depuis l'étape 2, ce dernier jour est aussi le point de départ des parties (`/actions`).
-5. **Dépôt GitHub à créer par l'utilisateur** : le workflow CI n'a tourné qu'en local. Une fois le dépôt créé et le code poussé, vérifier que les 3 jobs passent sur GitHub (en particulier `pip install -r requirements.txt` sous Linux).
+5. **CI à revérifier sur GitHub** après le push du correctif des fins de ligne (le job `dvc` doit passer). `pip install -r requirements.txt` sous Linux est déjà validé (job `tests` vert).
 6. **Image Docker de 2,07 Go** : probablement surtout SHAP (numba), XGBoost (bibliothèques NVIDIA sous Linux) et scikit-learn. Réductible (par ex. `xgboost-cpu`, ou retirer XGBoost / LightGBM tant que la baseline est le conseiller), au prix d'un écart avec `requirements.txt`. Pas bloquant.
 7. **Pas de serveur MLflow** : registre en SQLite local, donc propre à cette machine ; l'image Docker n'en dépend pas (elle lit `models/`).

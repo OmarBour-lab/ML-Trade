@@ -1,0 +1,7 @@
+# DVC calcule le md5 des fichiers octet par octet : Windows et la CI Linux
+# doivent voir les mêmes octets. Code et textes : fins de ligne LF partout.
+* text=auto eol=lf
+# Sorties du pipeline suivies par git (cache: false), écrites en CRLF par Python
+# sous Windows et dépendances d'autres étapes : octets gardés tels quels.
+metriques/** -text
+plots/** -text
