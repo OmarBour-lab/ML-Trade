@@ -81,7 +81,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
   - ajoute dans « Décisions » tout choix fait qui n'est pas dans `projet.md`, avec sa raison ;
   - ajoute dans « Problèmes ouverts » ce qui bloque ou demande mon avis.
 - Ne coche jamais une tâche dont la vérification n'a pas été faite ou a échoué.
-- Après la mise à jour de fin d'étape, fais un commit Git (`étape N : …`) et arrête-toi pour que je relise.
+- Après la mise à jour de fin d'étape, propose le message de commit, commite après mon accord, puis arrête-toi
 
 ### Règles techniques à ne jamais enfreindre
 - Découpage **temporel** uniquement, avec une **purge de 5 jours** entre entraînement et test. Jamais de `train_test_split` aléatoire ni de validation croisée mélangée.

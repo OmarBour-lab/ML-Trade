@@ -296,3 +296,53 @@ stages:
       hash: md5
       md5: 19042fb043f87a7af776db67d0a439f8
       size: 26548
+  enregistrer:
+    cmd: python -m src.enregistrer
+    deps:
+    - path: metriques/backtest.json
+      hash: md5
+      md5: 2588181512fbc6e89361ce23416a7203
+      size: 606
+    - path: metriques/evaluation.json
+      hash: md5
+      md5: 8ec62f62e6077283037a79082136e042
+      size: 717
+    - path: metriques/validation.json
+      hash: md5
+      md5: 8785b7906eadbc068f2be4049971512c
+      size: 2142
+    - path: models/conseiller.json
+      hash: md5
+      md5: 9a459cf8bfcdd4434b968ba9c532c9ea
+      size: 205
+    - path: models/conseiller.skops
+      hash: md5
+      md5: d2ccdc324216737482607f8813014d15
+      size: 108504
+    - path: src/enregistrer.py
+      hash: md5
+      md5: 9103b0d4e260b1bd4fecf29dab94d876
+      size: 3314
+    - path: src/modeles.py
+      hash: md5
+      md5: 81dd73d899383956defa0c34befe360c
+      size: 1100
+    params:
+      params.yaml:
+        decoupage:
+          debut_validation: '2023-01-01'
+          debut_test: '2024-01-01'
+        frais: 0.001
+        graine: 42
+        horizon: 5
+        marge_validation: 0.02
+        mlflow:
+          tracking_uri: sqlite:///mlflow.db
+          experience: conseiller
+        purge: 5
+        seuil: 0.02
+    outs:
+    - path: models/version.json
+      hash: md5
+      md5: d61acde47bf46ef1a9325b08230c1e4a
+      size: 25

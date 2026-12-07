@@ -45,3 +45,13 @@ collecte:
   tentatives: 4
   attente: 60             # secondes entre deux tentatives
 graine: 42
+# Ajouts de l'étape 2 (voir progress.md « Décisions »)
+mlflow:
+  tracking_uri: "sqlite:///mlflow.db"   # base locale, ignorée par git
+  experience: "conseiller"
+api:
+  origines_cors: ["http://localhost:8081", "http://localhost:19006"]  # Expo web (dev)
+  limite_debit: "30/minute"             # par adresse IP
+  jours_historique: 260                 # prix réels renvoyés par /actions
+  longueur_max: 1000                    # garde-fou sur la taille des historiques reçus
+  nb_raisons: 3                         # raisons SHAP affichées par « Pourquoi ? »

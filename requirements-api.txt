@@ -1,0 +1,14 @@
+# Dépendances de l'image Docker de l'API : sous-ensemble de requirements.txt,
+# mêmes versions figées (vérifié par tests/test_requirements.py).
+numpy==2.5.5
+pandas==2.3.3
+PyYAML==6.0.4
+scikit-learn==1.9.1
+lightgbm==4.7.0               # chargement d'un conseiller FLAML s'il est retenu
+xgboost==2.1.4
+shap==0.54.1
+skops==0.16.0
+fastapi==0.165.2
+uvicorn==0.56.0
+pydantic==2.14.4
+slowapi==0.1.10

@@ -106,3 +106,26 @@ stages:
     - plots/backtest.csv:
         cache: false
         x: date
+
+  # Suivi MLflow et registre (format skops). Ne réentraîne rien.
+  enregistrer:
+    cmd: python -m src.enregistrer
+    deps:
+    - src/enregistrer.py
+    - src/modeles.py
+    - models/conseiller.skops
+    - models/conseiller.json
+    - metriques/validation.json
+    - metriques/evaluation.json
+    - metriques/backtest.json
+    params:
+    - mlflow
+    - horizon
+    - seuil
+    - purge
+    - frais
+    - marge_validation
+    - graine
+    - decoupage
+    outs:
+    - models/version.json

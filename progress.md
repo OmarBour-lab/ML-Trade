@@ -2,16 +2,17 @@
 
 > Tenu à jour par Claude Code. Voir les règles dans `CLAUDE.md`, section 5.
 
-**Dernière mise à jour :** 2026-12-07 | **Étape en cours :** 2
+**Dernière mise à jour :** 2026-12-07 | **Étape en cours :** 3
 
 ---
 
 ## Étape en cours
 
-**Étape 2 : MLflow, API, Docker, tests, CI**
+**Étape 3 : générateur**
 
-- Où j'en suis : pas commencée. L'étape 1 est terminée et vérifiée (commit de fin d'étape en attente de l'accord de l'utilisateur).
-- Reste à faire : tout le plan de l'étape 2 ci-dessous.
+- Où j'en suis : pas commencée. L'étape 2 est terminée et vérifiée (commit en attente de l'accord de l'utilisateur).
+- Reste à faire : tout le plan de l'étape 3 ci-dessous.
+- Reste de l'étape 2 qui dépend de l'utilisateur : créer le dépôt GitHub et pousser, pour voir le workflow CI tourner sur GitHub (validé en local seulement).
 
 ---
 
@@ -42,14 +43,18 @@ Légende : `[x]` fait et vérifié · `[ ]` à faire
 - [x] Reproductibilité : `dvc repro` (exécution 1, 23 min) puis `dvc repro -f --single-item entrainer_conseiller` (exécution 2, 23 min) → `metriques/validation.json` et `models/conseiller.json` identiques, probabilités du conseiller et de la baseline sur la validation identiques (`np.array_equal`). Les fichiers `.skops` diffèrent octet par octet (horodatage de l'archive zip), pas leur contenu.
 - Vérification : `pytest` → 21 passed ; `dvc repro` → code 0 ; `dvc status` → « Data and pipelines are up to date » ; `dvc push` → OK.
 
-### Étape 2 : MLflow, API, Docker, tests, CI
-- [ ] Tracking MLflow et registre (`conseiller`)
-- [ ] Sauvegarde et chargement avec skops
-- [ ] API FastAPI : `/health`, `/actions`, `/conseil` (+ SHAP et phrases-modèles), validation Pydantic, CORS, slowapi
-- [ ] Tests pytest de l'API avec `TestClient`
-- [ ] Dockerfile
-- [ ] GitHub Actions : pytest, build Docker, vérification DVC
-- Vérification : `pytest` vert ; `docker run` puis `curl /health` répond ; workflow CI valide
+### Étape 2 : MLflow, API, Docker, tests, CI — terminée
+- [x] Tracking MLflow et registre (`conseiller`) — étape DVC `enregistrer` (`src/enregistrer.py`) : un run avec paramètres, métriques de validation / test / backtest et fichiers de métriques ; modèle inscrit au registre → « Created version '1' of model 'conseiller' » ; `models/version.json` = `{"conseiller": "1"}`.
+- [x] Sauvegarde et chargement avec skops — `mlflow.sklearn.log_model(serialization_format="skops")` : les artefacts du modèle sont `model.skops`, `MLmodel`, `conda.yaml`, `python_env.yaml`, `requirements.txt`, **0 fichier `.pkl`** ; `mlflow.sklearn.load_model("models:/conseiller/1")` redonne exactement les probabilités du `.skops` du pipeline (`np.array_equal` sur la validation → True). L'API charge `models/conseiller.skops` avec skops.
+- [x] API FastAPI (`api/main.py`, lancée par `uvicorn api.main:creer_app --factory`) : `/health`, `/actions` (tickers + 260 derniers jours de prix réels), `/conseil` (voyant selon la règle, probabilités, fréquences de base, 3 raisons SHAP en phrases-modèles, `version_modeles`, avertissement), validation Pydantic avec messages d'erreur en français, CORS limité aux origines Expo web, slowapi (30/minute par IP). SHAP et phrases : `src/expliquer.py`.
+- [x] Tests pytest de l'API avec `TestClient` — `tests/test_api.py` (routes, règle du voyant, ⚫ sans raisons SHAP, 5 entrées invalides refusées en français, limitation de débit → 429, CORS), `tests/test_expliquer.py` (SHAP linéaire = coefficient × valeur normalisée, déterminisme, LightGBM explicable, phrases en français), `tests/test_requirements.py` ; modèle et prix synthétiques (`tests/conftest.py`), donc indépendants des données DVC.
+- [x] Dockerfile (`python:3.12-slim`, `requirements-api.txt`, utilisateur non root) + `.dockerignore`.
+- [x] GitHub Actions (`.github/workflows/ci.yml`) : `pytest`, `docker build`, `dvc dag` + `dvc status` sans dépendance « modified » / « new ».
+- Vérification (2026-12-07) :
+  - `pytest` → **39 passed** ; `dvc status` → « Data and pipelines are up to date » ; `dvc push` → « 1 file pushed ».
+  - `docker build -t ml-trade-api .` → code 0 (image de 2,07 Go) ; `docker run -p 8000:8000 ml-trade-api` puis `curl localhost:8000/health` → `{"statut":"ok","version_modeles":{"conseiller":"1"}}`.
+  - Sur le conteneur : `/actions` → 12 actions, 260 jours (2025-12-01 → 2026-12-07) ; `/conseil` avec ces prix → HTTP 200 en 0,10 s (8 conserver, 3 acheter, 1 pas d'avis) ; historique trop court → HTTP 422 « historique trop court : au moins 252 prix sont nécessaires » ; préflight CORS depuis `http://localhost:8081` → `access-control-allow-origin` présent.
+  - Workflow CI : YAML valide ; ses commandes rejouées dans un clone propre sans données ni modèles → `pytest` 39 passed, `dvc dag` code 0, contrôle `dvc status` OK ; contre-épreuve : en modifiant `src/regle.py`, le contrôle détecte « modified » et échoue. **Pas encore exécuté sur GitHub** (pas de dépôt distant).
 
 ### Étape 3 : générateur
 - [ ] Baseline : bootstrap par blocs
@@ -105,6 +110,8 @@ Le meilleur candidat FLAML (lgbm, au F1 de la règle) a un F1 inférieur à celu
 
 Lecture : le conseiller ne dit jamais « vendre » sur le test, n'achète que là où il voit un signal, et fait un peu moins bien qu'« acheter et garder ». Le signal tiré des seuls prix est faible, ce qui est cohérent avec les limites listées dans `projet.md`.
 
+**Étape 2 — API en service (image Docker, conseiller version 1 du registre MLflow)** : `/conseil` sur les 260 derniers jours réels (jusqu'au 2026-12-07) → 8 « conserver », 3 « acheter », 1 « pas d'avis », 0 « vendre », en 0,10 s pour les 12 actions. Exemple de « Pourquoi ? » (MC.PA, acheter, probabilités 16 % / 43 % / 41 %) : « Le cours est à -36,9 % de son plus haut sur 52 semaines, ce qui pousse vers « acheter ». »
+
 ## Décisions prises en dehors de projet.md
 
 - 2026-12-07 — **Python 3.12** dans un venv `.venv` (et non le Python 3.13 par défaut de la machine) : version la mieux supportée par l'ensemble FLAML / SHAP / Evidently / Prefect / MLflow, et image Docker `python:3.12` facile à aligner.
@@ -131,10 +138,24 @@ Lecture : le conseiller ne dit jamais « vendre » sur le test, n'achète que l�
 - 2026-12-07 — **Panne Yahoo du 2026-12-07 : cause = cache yfinance corrompu**, pas Yahoo. Les fichiers `%LOCALAPPDATA%\py-yfinance\cookies.db` et `tkr-tz.db` ont été mis de côté puis supprimés (hors du projet) ; avec un cache neuf, la collecte a fonctionné. Il suffit de supprimer ces deux fichiers si l'erreur « possibly delisted » revient sur tous les tickers.
 - 2026-12-07 — **Mode `python -m src.collecter --import`** : relit des réponses JSON de Yahoo enregistrées à la main dans `data/import/` (ignoré par git), même mise en forme. Prévu en secours, non utilisé au final.
 - 2026-12-07 — **Remote DVC local** `stockage` = `../dvc-stockage` (par défaut), demandé par l'utilisateur.
+- 2026-12-07 — **MLflow au format skops natif** (validé par l'utilisateur) : MLflow 3.18 enregistre les modèles scikit-learn en skops (`serialization_format="skops"`). Le conflit apparent entre « registre MLflow » (`projet.md`) et « jamais pickle » (`CLAUDE.md`) n'existe donc pas ; le pyfunc « models from code » envisagé d'abord n'est pas nécessaire. Suivi en base SQLite locale (`mlflow.db`, ignorée par git) ; consultation : `mlflow ui --backend-store-uri sqlite:///mlflow.db`.
+- 2026-12-07 — **Nouvelle étape DVC `enregistrer`** après `backtest` (hors de la liste de `projet.md`) : elle ne réentraîne rien, enregistre le run et la version du registre, et écrit `models/version.json` lu par l'API. La promotion (alias) reste pour Prefect (étape 4). Limite : si DVC restaure l'étape depuis son cache, aucune nouvelle version n'est créée.
+- 2026-12-07 — **SHAP linéaire exact** (validé par l'utilisateur) : `LinearExplainer` sur la régression logistique sous la calibration, en log-odds, sans données de fond (la moyenne vient du `StandardScaler`) ; `TreeExplainer` si un modèle FLAML est retenu un jour. Raison : exact, déterministe, < 1 ms, rien à embarquer. La calibration sigmoïde étant croissante par classe, l'ordre des raisons est le même. Les coefficients de la régression multinomiale sont centrés entre classes (somme nulle vérifiée).
+- 2026-12-07 — **Raisons du voyant** : les `api.nb_raisons` = 3 variables dont la contribution SHAP vers la classe affichée est la plus forte (seulement les contributions positives, donc parfois moins de 3) ; une phrase-modèle par variable, chiffres au format français. ⚫ « pas d'avis » : probabilités + phrase fixe, sans raisons SHAP (validé par l'utilisateur).
+- 2026-12-07 — **`/actions` renvoie aussi les 260 derniers jours de prix réels** (validé par l'utilisateur) : c'est le point de départ d'une partie, l'app le garde ensuite en stockage local et l'API reste sans état. `projet.md` ne précisait pas le contenu de cette route.
+- 2026-12-07 — **Validation des entrées de `/conseil`** : au moins `features.annee` = 252 prix (plus longue fenêtre des variables), au plus `api.longueur_max` = 1 000, prix strictement positifs et finis, actions connues, même longueur pour toutes les séries, au moins une action. Les variables sont calculées par `src.features.calculer_variables`, le même code qu'à l'entraînement.
+- 2026-12-07 — **Nouvelle section `api` et `mlflow` dans `params.yaml`** : origines CORS (`http://localhost:8081` et `:19006`, Expo web ; Expo Go sur téléphone n'envoie pas d'en-tête Origin), limite 30/minute par IP, 260 jours, longueur max, nombre de raisons ; URI de suivi et nom de l'expérience.
+- 2026-12-07 — **`requirements-api.txt`** (validé par l'utilisateur) : sous-ensemble de `requirements.txt` pour l'image, mêmes versions en `==`, alignement vérifié par `tests/test_requirements.py`. LightGBM et XGBoost y sont pour pouvoir charger un conseiller FLAML s'il est retenu.
+- 2026-12-07 — **L'API charge le modèle elle-même** (`charger_modeles(dossier)` dans `api/main.py`) au lieu de modifier `src/modeles.py` : `entrainer_conseiller`, `evaluer` et `backtest` dépendent de ce fichier dans DVC, et le modifier aurait relancé 23 min d'entraînement. Les tests pointent ainsi l'API vers un dossier de modèles synthétiques.
+- 2026-12-07 — **CI sans données** : l'image est seulement construite (les modèles DVC ne sont pas accessibles, le remote est local). `dvc repro --dry` remplacé par `dvc dag` + `dvc status` sans « modified » ni « new » : `repro --dry` échoue sans `prix.csv` (étape `collecter` gelée), testé dans un clone propre. Écart par rapport à `projet.md` (« `dvc status` / `dvc repro --dry` »).
+- 2026-12-07 — **Gestionnaire 429 synchrone** : `SlowAPIMiddleware` ignore les gestionnaires asynchrones et renverrait son message anglais.
 
 ## Problèmes ouverts / questions pour l'utilisateur
 
-1. **Pas de réentraînement sur apprentissage + validation** avant la mise en service : le conseiller retenu n'a pas vu 2023 pour ses coefficients (seulement pour la calibration et le seuil). À décider pour l'étape 2 ou 4.
+1. **Pas de réentraînement sur apprentissage + validation** avant la mise en service : le conseiller retenu n'a pas vu 2023 pour ses coefficients (seulement pour la calibration et le seuil). Reporté à l'étape 4 (non traité à l'étape 2 pour ne pas toucher le code de l'étape 1).
 2. **Scores de validation un peu optimistes** : calibration, choix du seuil et choix du modèle utilisent tous 2023. Le test (évalué une fois) reste l'estimation honnête.
 3. **Recherche FLAML courte** : avec 20 essais, le meilleur lgbm est sa configuration de départ (4 arbres). Ça n'a pas changé la décision (la baseline gagne dans les deux réglages), mais si on veut un vrai concurrent à la baseline, il faudra plus d'essais ou d'autres variables, au prix du temps.
-4. **Dernier jour collecté** : yfinance peut renvoyer un cours de la séance en cours si la collecte a lieu pendant les heures de bourse. Sans effet sur l'étape 1 (les 5 derniers jours n'ont pas d'étiquette), à traiter avec Prefect (étape 4).
+4. **Dernier jour collecté** : yfinance peut renvoyer un cours de la séance en cours si la collecte a lieu pendant les heures de bourse. Sans effet sur l'étape 1 (les 5 derniers jours n'ont pas d'étiquette), à traiter avec Prefect (étape 4). Depuis l'étape 2, ce dernier jour est aussi le point de départ des parties (`/actions`).
+5. **Dépôt GitHub à créer par l'utilisateur** : le workflow CI n'a tourné qu'en local. Une fois le dépôt créé et le code poussé, vérifier que les 3 jobs passent sur GitHub (en particulier `pip install -r requirements.txt` sous Linux).
+6. **Image Docker de 2,07 Go** : probablement surtout SHAP (numba), XGBoost (bibliothèques NVIDIA sous Linux) et scikit-learn. Réductible (par ex. `xgboost-cpu`, ou retirer XGBoost / LightGBM tant que la baseline est le conseiller), au prix d'un écart avec `requirements.txt`. Pas bloquant.
+7. **Pas de serveur MLflow** : registre en SQLite local, donc propre à cette machine ; l'image Docker n'en dépend pas (elle lit `models/`).

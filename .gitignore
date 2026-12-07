@@ -23,3 +23,6 @@ Thumbs.db
 
 # Réponses JSON de Yahoo enregistrées à la main (sources de l instantané DVC)
 data/import/
+
+# MLflow (base SQLite locale)
+mlflow.db

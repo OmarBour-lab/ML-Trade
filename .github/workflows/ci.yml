@@ -1,0 +1,43 @@
+# CI : tests, construction de l'image Docker, cohérence du pipeline DVC.
+# Les données et les modèles (DVC, remote local) ne sont pas disponibles ici :
+# les tests utilisent des données synthétiques, l'image est seulement construite.
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: pytest -q
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t ml-trade-api .
+
+  dvc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install "$(grep '^dvc==' requirements.txt | cut -d' ' -f1)"
+      # Le pipeline doit être bien formé (pas de `dvc repro --dry` : sans les
+      # données, l'étape gelée `collecter` ne fournit pas prix.csv).
+      - run: dvc dag
+      # dvc.lock à jour : aucun code ni paramètre modifié depuis le dernier `dvc repro`
+      # (les données absentes apparaissent en « deleted », c'est normal ici).
+      - run: |
+          dvc status | tee statut.txt
+          if grep -E "modified:|new:" statut.txt; then
+            echo "dvc.lock n'est pas à jour : lancer dvc repro puis commiter dvc.lock"; exit 1
+          fi
