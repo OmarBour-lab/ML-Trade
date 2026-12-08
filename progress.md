@@ -10,7 +10,7 @@
 
 **Étape 6 : documentation**
 
-- Où j'en suis : pas commencée. L'étape 5 est terminée : app vérifiée sur la version web et **sur téléphone avec Expo Go par l'utilisateur** (2026-12-08).
+- Où j'en suis : pas commencée. L'étape 5 est terminée : app vérifiée sur la version web et **sur téléphone avec Expo Go par l'utilisateur** (2026-12-08), commitée (`33018da`) et poussée ; CI GitHub verte (run 48052792396 : `app` ✔, `tests` ✔, `docker` ✔, `dvc` ✔).
 - Reste à faire : tout le plan de l'étape 6 ci-dessous (Model Card des deux modèles, README).
 
 ---
