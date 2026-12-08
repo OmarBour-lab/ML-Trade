@@ -10,8 +10,8 @@
 
 **Étape 4 : orchestration et surveillance**
 
-- Où j'en suis : pas commencée. L'étape 3 est terminée et vérifiée (commit en attente de l'accord de l'utilisateur, puis push et passage de la CI GitHub à contrôler).
-- Reste à faire : tout le plan de l'étape 4 ci-dessous.
+- Où j'en suis : pas commencée. L'étape 3 est terminée, commitée (`0a130ba`) et poussée ; CI GitHub verte (run 47951998273 : `tests` ✔, `docker` ✔, `dvc` ✔).
+- Reste à faire : d'abord trancher avec l'utilisateur les problèmes ouverts n° 7, 8 et 9 (options chiffrées), puis tout le plan de l'étape 4 ci-dessous.
 
 ---
 
