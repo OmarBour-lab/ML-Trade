@@ -1,10 +1,10 @@
-"""API FastAPI sans état : sert le conseiller (et, à l'étape 3, le générateur).
+"""API FastAPI sans état : sert le conseiller et le générateur de prix.
 
 Lancement : uvicorn api.main:creer_app --factory
 """
 import json
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 import numpy as np
 import pandas as pd
@@ -21,6 +21,7 @@ from slowapi.util import get_remote_address
 
 from src.expliquer import contributions, raisons
 from src.features import CLASSES, calculer_variables
+from src.generateur import simuler
 from src.parametres import RACINE, lire_parametres
 from src.regle import PAS_D_AVIS, avis
 
@@ -51,6 +52,21 @@ class DemandeConseil(BaseModel):
         return self
 
 
+class DemandeSimulation(DemandeConseil):
+    """Historique des 12 actions et de l'indice, graine de la partie et numéro du jour à simuler."""
+    graine: Annotated[int, Field(ge=0)]
+    jour: Annotated[int, Field(ge=0)]
+    nb_jours: Literal[1, 5] = 1
+
+    @model_validator(mode="after")
+    def verifier_univers(self):
+        # les tirages se font pour toutes les séries dans un ordre fixe : toutes sont nécessaires
+        manquantes = sorted(set(P["actions"]) - set(self.actions))
+        if manquantes:
+            raise ValueError(f"actions manquantes : {', '.join(manquantes)}")
+        return self
+
+
 MESSAGES = {
     "too_short": "historique trop court : au moins {min_length} prix sont nécessaires",
     "too_long": "historique trop long : au plus {max_length} prix",
@@ -60,6 +76,10 @@ MESSAGES = {
     "float_parsing": "un prix doit être un nombre",
     "missing": "champ obligatoire manquant",
     "json_invalid": "corps de requête JSON invalide",
+    "greater_than_equal": "la valeur doit être positive ou nulle",
+    "int_type": "un entier est attendu",
+    "int_parsing": "un entier est attendu",
+    "literal_error": "valeur non autorisée",
 }
 
 
@@ -82,8 +102,20 @@ def charger_modeles(dossier):
     )
 
 
+def charger_generateur(dossier):
+    """Modèle retenu par `evaluer_generateur` (générateur ou bootstrap) et sa version du registre."""
+    retenu = json.loads((dossier / "generateur.json").read_text(encoding="utf-8"))["retenu"]
+    chemin = dossier / f"{retenu}.skops"
+    return (
+        sio.load(chemin, trusted=sio.get_untrusted_types(file=chemin)),
+        json.loads((dossier / "version_generateur.json").read_text(encoding="utf-8")),
+    )
+
+
 def creer_app(dossier=RACINE / "models", chemin_prix=RACINE / "data" / "brut" / "prix.csv", p=P):
     modele, regles, version = charger_modeles(Path(dossier))
+    generateur, version_generateur = charger_generateur(Path(dossier))
+    version = {**version, **version_generateur}
     prix_reels = pd.read_csv(chemin_prix, index_col="date").tail(p["api"]["jours_historique"])
     frequences = np.asarray(regles["frequences"])
     seuil = regles["conseiller"]["seuil"]
@@ -148,5 +180,18 @@ def creer_app(dossier=RACINE / "models", chemin_prix=RACINE / "data" / "brut" / 
                 else raisons(valeurs_shap[i], X.iloc[i], v, p["api"]["nb_raisons"]),
             })
         return {"conseils": conseils, "version_modeles": version, "avertissement": AVERTISSEMENT}
+
+    @app.post("/simuler")
+    def simulation(demande: DemandeSimulation):
+        """Prix des `nb_jours` jours suivants. Tirage reproductible : default_rng(graine + jour)."""
+        series = [demande.indice] + [demande.actions[a] for a in p["actions"]]
+        nouveaux = simuler(generateur, np.array(series).T[None], [demande.graine], demande.jour, demande.nb_jours)[0]
+        return {
+            "jour_suivant": demande.jour + demande.nb_jours,
+            "indice": nouveaux[:, 0].tolist(),
+            "actions": {a: nouveaux[:, i + 1].tolist() for i, a in enumerate(p["actions"])},
+            "version_modeles": version,
+            "avertissement": AVERTISSEMENT,
+        }
 
     return app

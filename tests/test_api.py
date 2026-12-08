@@ -10,6 +10,7 @@ from src.regle import avis
 
 P = lire_parametres()
 ORIGINE = P["api"]["origines_cors"][0]
+VERSIONS = {"conseiller": "test", "generateur": "test"}
 
 
 def client(dossier, p=P):
@@ -31,7 +32,7 @@ def demande(api):
 def test_health(api):
     r = api.get("/health")
     assert r.status_code == 200
-    assert r.json() == {"statut": "ok", "version_modeles": {"conseiller": "test"}}
+    assert r.json() == {"statut": "ok", "version_modeles": VERSIONS}
 
 
 def test_actions_donne_le_point_de_depart(api):
@@ -48,7 +49,7 @@ def test_conseil(api, demande, modele_lineaire):
     r = api.post("/conseil", json=demande)
     assert r.status_code == 200
     corps = r.json()
-    assert corps["version_modeles"] == {"conseiller": "test"}
+    assert corps["version_modeles"] == VERSIONS
     assert [c["action"] for c in corps["conseils"]] == P["actions"]
     for c in corps["conseils"]:
         assert c["voyant"] in {"vendre", "conserver", "acheter", "pas_d_avis"}

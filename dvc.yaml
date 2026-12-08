@@ -35,6 +35,29 @@ stages:
     - data/orange/entrainement.csv
     - data/orange/test.csv
 
+  # Générateur à quantiles et bootstrap par blocs, sur l'apprentissage seulement.
+  entrainer_generateur:
+    cmd: python -m src.entrainer_generateur
+    deps:
+    - src/entrainer_generateur.py
+    - src/generateur.py
+    - src/modeles.py
+    - data/brut/prix.csv
+    params:
+    - actions
+    - indice
+    - purge
+    - decoupage
+    - quantiles
+    - graine
+    - generateur.retards
+    - generateur.fenetres_volatilite
+    - generateur.lightgbm
+    - generateur.longueur_bloc
+    outs:
+    - models/generateur.skops
+    - models/bootstrap.skops
+
   # Ne lit jamais le test : tous les choix se font sur la validation.
   entrainer_conseiller:
     cmd: python -m src.entrainer_conseiller
@@ -129,3 +152,49 @@ stages:
     - decoupage
     outs:
     - models/version.json
+
+  # Réalisme face au bootstrap : décision sur la validation, test mesuré une fois.
+  evaluer_generateur:
+    cmd: python -m src.evaluer_generateur
+    deps:
+    - src/evaluer_generateur.py
+    - src/entrainer_generateur.py
+    - src/generateur.py
+    - src/realisme.py
+    - src/modeles.py
+    - data/brut/prix.csv
+    - models/generateur.skops
+    - models/bootstrap.skops
+    params:
+    - actions
+    - indice
+    - purge
+    - decoupage
+    - graine
+    - features.annee
+    - generateur.trajectoires
+    - generateur.horizon_simulation
+    - generateur.retards_acf
+    outs:
+    - models/generateur.json
+    metrics:
+    - metriques/generateur.json:
+        cache: false
+
+  # Suivi MLflow et registre du générateur retenu (format skops). Ne réentraîne rien.
+  enregistrer_generateur:
+    cmd: python -m src.enregistrer_generateur
+    deps:
+    - src/enregistrer_generateur.py
+    - src/modeles.py
+    - models/generateur.skops
+    - models/bootstrap.skops
+    - metriques/generateur.json
+    params:
+    - mlflow
+    - quantiles
+    - graine
+    - decoupage
+    - generateur
+    outs:
+    - models/version_generateur.json

@@ -11,6 +11,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from src.features import construire_jeu
+from src.generateur import Generateur, rendements_log
 from src.modeles import colonnes_variables
 from src.parametres import lire_parametres
 
@@ -46,7 +47,22 @@ def modele_lineaire(jeu_synthetique):
 
 
 @pytest.fixture(scope="session")
-def dossier_modeles(tmp_path_factory, modele_lineaire, prix_synthetiques):
+def rendements_synthetiques(prix_synthetiques):
+    """Rendements log, indice en colonne 0 puis les actions (convention du générateur)."""
+    return rendements_log(prix_synthetiques[[P["indice"]] + P["actions"]]).to_numpy()
+
+
+@pytest.fixture(scope="session")
+def generateur_synthetique(rendements_synthetiques):
+    """Petit générateur (peu d'arbres) : forme des sorties et reproductibilité, pas réalisme."""
+    g = P["generateur"]
+    lightgbm = dict(g["lightgbm"], n_estimators=10, min_child_samples=20)
+    return Generateur(P["quantiles"], g["retards"], g["fenetres_volatilite"], lightgbm, P["graine"]).fit(
+        rendements_synthetiques)
+
+
+@pytest.fixture(scope="session")
+def dossier_modeles(tmp_path_factory, modele_lineaire, prix_synthetiques, generateur_synthetique):
     """Dossier au même format que `models/` + prix.csv, comme dans l'image Docker."""
     import skops.io as sio
 
@@ -55,5 +71,8 @@ def dossier_modeles(tmp_path_factory, modele_lineaire, prix_synthetiques):
     regles = {"frequences": [0.25, 0.5, 0.25], "conseiller": {"modele": "baseline", "seuil": 0.02}}
     (dossier / "conseiller.json").write_text(json.dumps(regles), encoding="utf-8")
     (dossier / "version.json").write_text(json.dumps({"conseiller": "test"}), encoding="utf-8")
+    sio.dump(generateur_synthetique, dossier / "generateur.skops")
+    (dossier / "generateur.json").write_text(json.dumps({"retenu": "generateur"}), encoding="utf-8")
+    (dossier / "version_generateur.json").write_text(json.dumps({"generateur": "test"}), encoding="utf-8")
     prix_synthetiques.to_csv(dossier / "prix.csv")
     return dossier

@@ -2,17 +2,16 @@
 
 > Tenu à jour par Claude Code. Voir les règles dans `CLAUDE.md`, section 5.
 
-**Dernière mise à jour :** 2026-12-07 | **Étape en cours :** 3
+**Dernière mise à jour :** 2026-12-08 | **Étape en cours :** 4
 
 ---
 
 ## Étape en cours
 
-**Étape 3 : générateur**
+**Étape 4 : orchestration et surveillance**
 
-- Où j'en suis : pas commencée. L'étape 2 est terminée et vérifiée (commit en attente de l'accord de l'utilisateur).
-- Reste à faire : tout le plan de l'étape 3 ci-dessous.
-- Étape 2 poussée sur GitHub (`OmarBour-lab/ML-Trade`). Premier passage de la CI : `dvc` en échec (fins de ligne, voir « Décisions ») ; après correctif (`b9b37e4`), les 3 jobs passent sur GitHub (run 47946929345).
+- Où j'en suis : pas commencée. L'étape 3 est terminée et vérifiée (commit en attente de l'accord de l'utilisateur, puis push et passage de la CI GitHub à contrôler).
+- Reste à faire : tout le plan de l'étape 4 ci-dessous.
 
 ---
 
@@ -56,12 +55,17 @@ Légende : `[x]` fait et vérifié · `[ ]` à faire
   - Sur le conteneur : `/actions` → 12 actions, 260 jours (2025-12-01 → 2026-12-07) ; `/conseil` avec ces prix → HTTP 200 en 0,10 s (8 conserver, 3 acheter, 1 pas d'avis) ; historique trop court → HTTP 422 « historique trop court : au moins 252 prix sont nécessaires » ; préflight CORS depuis `http://localhost:8081` → `access-control-allow-origin` présent.
   - Workflow CI : sur GitHub (run 47945856253), `tests` ✔ et `docker` ✔, `dvc` ✘ à cause des fins de ligne (corrigé, voir « Décisions ») ; après correctif, run 47946929345 : **`tests` ✔, `docker` ✔, `dvc` ✔** ; YAML valide ; ses commandes rejouées dans un clone propre sans données ni modèles → `pytest` 39 passed, `dvc dag` code 0, contrôle `dvc status` OK ; contre-épreuve : en modifiant `src/regle.py`, le contrôle détecte « modified » et échoue.
 
-### Étape 3 : générateur
-- [ ] Baseline : bootstrap par blocs
-- [ ] Générateur : quantiles de l'indice puis `bêta × indice + bruit propre`
-- [ ] Évaluation du réalisme (kurtosis, autocorrélation des |rendements|, Kolmogorov-Smirnov, simulations de 6 à 12 mois)
-- [ ] Enregistrement MLflow (`generateur`) et route `/simuler` (graine reproductible, version des modèles dans la réponse)
-- Vérification : même graine → mêmes prix ; mesures de réalisme comparées au bootstrap et notées ici
+### Étape 3 : générateur — terminée
+- [x] Baseline : bootstrap par blocs (`BootstrapBlocs` dans `src/generateur.py`, blocs de 20 jours, toutes les séries à la même date) — tests : blocs contigus, reproductible, 5 jours = 5 × 1 jour.
+- [x] Générateur : quantiles de l'indice puis `bêta × indice + bruit propre` (`Generateur` dans `src/generateur.py`, étape DVC `entrainer_generateur`, 24 s) : 7 LightGBM quantiles pour l'indice, 7 pour le bruit (communs aux 12 actions), bêta fixe par action (0,65 RMS à 1,39 BNP), queues exponentielles au-delà de 5 % / 95 %. Tests : tirage exact aux quantiles et croissant, queues sans saut, quantiles croisés remis en ordre, bêta retrouvé (1,5 ± 0,05), relecture skops identique.
+- [x] Évaluation du réalisme (étape `evaluer_generateur`, `src/realisme.py`, ~2 min) : 200 trajectoires de 252 jours depuis le dernier cours réel avant la validation (puis avant le test), comparées au réel : kurtosis, autocorrélation des |rendements| (retards 1-10), statistique KS, volatilité des mois 1-6 et 7-12. Décision en validation : **générateur retenu** (score 0,340 contre 0,950 pour le bootstrap). Tests `tests/test_realisme.py` (valeurs connues).
+- [x] Enregistrement MLflow (`generateur`) et route `/simuler` — étape `enregistrer_generateur` → « Created version '1' of model 'generateur' » ; artefacts `MLmodel`, `model.skops`, `conda.yaml`, `python_env.yaml`, `requirements.txt`, **0 `.pkl`** ; `mlflow.sklearn.load_model("models:/generateur/1")` simule exactement les mêmes prix que le `.skops` du pipeline. `POST /simuler` : graine, jour, `nb_jours` (1 ou 5), historiques de l'indice et des 12 actions ; renvoie les prix, `jour_suivant`, `version_modeles` (`conseiller` + `generateur`) et l'avertissement. Tests `tests/test_simuler.py`.
+- Vérification (2026-12-08) :
+  - `pytest` → **60 passed** ; `dvc repro` → code 0 (seules les 3 nouvelles étapes ont tourné, conseiller non réentraîné) ; `dvc status` → « Data and pipelines are up to date » ; `dvc push` → « 4 files pushed ».
+  - **Même graine → mêmes prix** sur le vrai modèle : 252 jours simulés deux fois avec la graine 42 → `np.array_equal` True ; graine 43 → prix différents.
+  - Scores de réalisme comparés au bootstrap : voir « Résultats obtenus » ; deux exécutions (à la main puis `dvc repro`) donnent exactement les mêmes scores.
+  - `docker build` → code 0 ; conteneur : `/health` → `{"statut":"ok","version_modeles":{"conseiller":"1","generateur":"1"}}` ; `/simuler` 5 jours → HTTP 200 en 0,08 s, deux appels identiques ; 5 appels d'un jour (prix renvoyés par le client) = 1 appel de 5 jours ; `/conseil` sur ces prix simulés → HTTP 200 ; `nb_jours=3` → 422 « valeur non autorisée » ; action manquante → 422 « actions manquantes : MC.PA ».
+  - Contrôle DVC de la CI rejoué dans un clone propre (sans données ni modèles) avec les fichiers de l'étape 3 : `dvc dag` code 0, aucun « modified » / « new ».
 
 ### Étape 4 : orchestration et surveillance
 - [ ] Journalisation des prédictions de l'API
@@ -112,6 +116,19 @@ Lecture : le conseiller ne dit jamais « vendre » sur le test, n'achète que l�
 
 **Étape 2 — API en service (image Docker, conseiller version 1 du registre MLflow)** : `/conseil` sur les 260 derniers jours réels (jusqu'au 2026-12-07) → 8 « conserver », 3 « acheter », 1 « pas d'avis », 0 « vendre », en 0,10 s pour les 12 actions. Exemple de « Pourquoi ? » (MC.PA, acheter, probabilités 16 % / 43 % / 41 %) : « Le cours est à -36,9 % de son plus haut sur 52 semaines, ce qui pousse vers « acheter ». »
 
+**Étape 3 — réalisme du générateur** (`metriques/generateur.json`, 200 trajectoires de 252 jours ; écarts relatifs au réel, moyennés sur l'indice et les 12 actions ; plus bas = mieux) :
+
+| Période | Modèle | Écart kurtosis | Écart autocorr. \|r\| | KS | Écart volatilité (mois 1-6 et 7-12) | **Score** |
+|---|---|---|---|---|---|---|
+| Validation 2023 (décision) | Générateur | 0,296 | 0,833 | 0,080 | 0,150 | **0,340** |
+| Validation 2023 (décision) | Bootstrap par blocs | 0,376 | 2,979 | 0,085 | 0,359 | 0,950 |
+| Test 2024-2026 (une fois) | Générateur | 0,480 | 1,008 | 0,064 | 0,228 | **0,445** |
+| Test 2024-2026 (une fois) | Bootstrap par blocs | 0,239 | 2,991 | 0,060 | 0,222 | 0,878 |
+
+Exemples (validation) : CAC 40 kurtosis simulée 4,41 / réelle 4,59 ; volatilité annualisée 16,0 % (mois 1-6) et 13,3 % (mois 7-12) / réelle 14,0 % : **pas d'explosion ni d'extinction de la volatilité sur un an**. BNP kurtosis 3,81 / réelle 10,11 : **les queues des actions sont trop fines** (le bruit propre ne produit pas assez de gros mouvements). Le bootstrap rejoue les crises de 2008-2022 : volatilité trop forte (20,8 % pour le CAC contre 14,0 %) et autocorrélation des |r| trop forte en 2023. Sur le test, le générateur reste meilleur au total, mais le bootstrap a une kurtosis plus juste (0,24 contre 0,48).
+
+Exemple de partie (conteneur, graine 42) : CAC 40 8 346,75 → 8 403,6 ; 8 420,1 ; 8 377,3 ; 8 396,4 ; 8 497,7 sur 5 jours.
+
 ## Décisions prises en dehors de projet.md
 
 - 2026-12-07 — **Python 3.12** dans un venv `.venv` (et non le Python 3.13 par défaut de la machine) : version la mieux supportée par l'ensemble FLAML / SHAP / Evidently / Prefect / MLflow, et image Docker `python:3.12` facile à aligner.
@@ -150,6 +167,17 @@ Lecture : le conseiller ne dit jamais « vendre » sur le test, n'achète que l�
 - 2026-12-07 — **CI sans données** : l'image est seulement construite (les modèles DVC ne sont pas accessibles, le remote est local). `dvc repro --dry` remplacé par `dvc dag` + `dvc status` sans « modified » ni « new » : `repro --dry` échoue sans `prix.csv` (étape `collecter` gelée), testé dans un clone propre. Écart par rapport à `projet.md` (« `dvc status` / `dvc repro --dry` »).
 - 2026-12-07 — **Fins de ligne fixées par `.gitattributes`** : avec `core.autocrlf=true`, certains fichiers étaient en CRLF sous Windows et en LF dans le dépôt (`src/features.py` ressorti par git, `metriques/*.json` écrits en CRLF par Python). DVC calcule le md5 octet par octet, donc la CI Linux les voyait « modifiés ». Correctif : LF partout pour le code et les textes, octets gardés tels quels (`-text`) pour `metriques/` et `plots/` (sorties suivies par git et dépendances DVC) ; fichiers ramenés en LF (dont `projet.md`, fins de ligne seulement, contenu inchangé), puis `dvc commit -f features` pour mettre à jour le md5 de `src/features.py` (aucun réentraînement : seules les fins de ligne ont changé). Le code de l'étape 1 n'est pas modifié.
 - 2026-12-07 — **Gestionnaire 429 synchrone** : `SlowAPIMiddleware` ignore les gestionnaires asynchrones et renverrait son message anglais.
+- 2026-12-08 — **Choix de l'étape 3 validés par l'utilisateur** : (1) queues exponentielles au-delà des quantiles 5 % et 95 %, d'échelle = écart entre les deux derniers quantiles / ln(rapport des niveaux), continues aux quantiles extrêmes (couper aux bornes aurait supprimé les gros mouvements) ; (2) bêta fixe par action, estimé sur l'apprentissage (un bêta glissant recalculé sur des prix simulés dériverait au hasard) ; (3) « moins réaliste » = score plus élevé, score = moyenne de l'écart relatif de kurtosis, de l'écart relatif d'autocorrélation des |r|, de la statistique KS (pas la p-value, quasi nulle avec autant de données) et de l'écart relatif de volatilité ; (4) si le générateur est refusé, l'API sert le bootstrap (`models/generateur.json` → `retenu`) ; (5) `/simuler` exige les 12 actions et un `jour` explicite.
+- 2026-12-08 — **Rendements logarithmiques** pour le générateur ; `r_action = bêta × r_indice + bruit` s'applique aux rendements log. Prix du jour suivant = prix × exp(r).
+- 2026-12-08 — **Variables du générateur** : 5 derniers rendements et volatilités à 5, 20 et 60 jours (indice) ; pour le bruit propre, les mêmes calculées sur le bruit + les volatilités de l'indice. Un seul modèle de bruit pour les 12 actions (comme le conseiller). Même fonction `variables` à l'entraînement (fenêtres glissantes numpy) et en simulation : pas d'écart entre les deux.
+- 2026-12-08 — **LightGBM à réglages fixes** (200 arbres, `learning_rate` 0,05, 15 feuilles, 100 exemples par feuille au moins, déterministe, 8 threads), sans recherche FLAML : `projet.md` ne prévoit pas de recherche pour le générateur, et l'entraînement reste à 24 s.
+- 2026-12-08 — **Tirage** : `default_rng(graine + jour)` donne 13 nombres uniformes (indice puis actions dans l'ordre de `params.yaml`). Chaque jour ne dépend que des prix précédents et de ce tirage : 5 jours d'un coup = 5 appels d'un jour. Les prix renvoyés ne sont pas arrondis (sinon cette égalité serait perdue).
+- 2026-12-08 — **Bootstrap reproductible jour par jour** : le jour `jour` est le jour `jour % 20` du bloc `jour // 20`, dont le début est tiré avec `default_rng([graine, bloc])` (et non `graine + jour`, qui ne permet pas de garder des blocs contigus).
+- 2026-12-08 — **Protocole d'évaluation** : générateur et bootstrap ajustés sur l'apprentissage seulement (jusqu'au 2022-12-22, purge de 5 jours) ; simulations depuis le dernier cours réel avant la période ; décision sur la validation 2023 ; test 2024-2026 calculé dans la même étape mais jamais utilisé pour la décision. En évaluation, les graines des trajectoires sont espacées de 253 pour qu'elles ne partagent aucun tirage. Pas de réentraînement sur apprentissage + validation (comme le conseiller).
+- 2026-12-08 — **Trois étapes DVC** au lieu d'une (`entrainer_generateur`, `evaluer_generateur`, `enregistrer_generateur`), indépendantes du conseiller : aucun réentraînement de 23 min. L'enregistrement est séparé de `enregistrer` pour ne pas créer de version 2 du conseiller ; pour la même raison, le nom de l'expérience MLflow (`generateur`) est dans la section `generateur` de `params.yaml`, pas dans `mlflow` (dépendance de `enregistrer`). Nouvelle section `generateur` dans `params.yaml`.
+- 2026-12-08 — **MLflow** : saveur sklearn au format skops avec une classe `Generateur` (sous-classe de `BaseEstimator`) ; MLflow avertit « missing function: predict », donc pas de saveur pyfunc : le modèle se recharge avec `mlflow.sklearn.load_model` (vérifié).
+- 2026-12-08 — **Code de l'étape 2 modifié** (nécessaire) : `api/main.py` (chargement du générateur, `/simuler`, versions fusionnées, messages d'erreur pour entiers et `nb_jours`), `tests/conftest.py` (générateur synthétique dans le dossier de modèles de test), `tests/test_api.py` (version attendue avec `generateur`).
+- 2026-12-08 — **Écarts par rapport au plan validé** : le bootstrap est dans `src/generateur.py` (pas de `src/bootstrap.py`, il partage `simuler`) et ses tests dans `tests/test_generateur.py` ; les tests de `/simuler` sont dans `tests/test_simuler.py` et non `test_api.py`, pour avoir leur propre compteur de limitation de débit (30/minute par client de test).
 
 ## Problèmes ouverts / questions pour l'utilisateur
 
@@ -159,3 +187,7 @@ Lecture : le conseiller ne dit jamais « vendre » sur le test, n'achète que l�
 4. **Dernier jour collecté** : yfinance peut renvoyer un cours de la séance en cours si la collecte a lieu pendant les heures de bourse. Sans effet sur l'étape 1 (les 5 derniers jours n'ont pas d'étiquette), à traiter avec Prefect (étape 4). Depuis l'étape 2, ce dernier jour est aussi le point de départ des parties (`/actions`).
 5. **Image Docker de 2,07 Go** : probablement surtout SHAP (numba), XGBoost (bibliothèques NVIDIA sous Linux) et scikit-learn. Réductible (par ex. `xgboost-cpu`, ou retirer XGBoost / LightGBM tant que la baseline est le conseiller), au prix d'un écart avec `requirements.txt`. Pas bloquant.
 6. **Pas de serveur MLflow** : registre en SQLite local, donc propre à cette machine ; l'image Docker n'en dépend pas (elle lit `models/`).
+7. **Queues trop fines pour les actions** (étape 3) : kurtosis simulée ~3,8 contre 6 à 10 dans le réel. Pistes : quantiles plus extrêmes (1 % / 99 %, mais `quantiles` vient de `projet.md`), queue de type Pareto, ou bruit tiré avec un « régime » commun. À trancher avec toi ; le générateur reste retenu par la règle.
+8. **Formule `graine + jour` de `projet.md`** : deux parties de graines 42 et 43 ont les mêmes tirages décalés d'un jour (le jour 1 de la partie 42 = le jour 0 de la partie 43). Sans effet sur une partie seule (les prix de départ et l'historique diffèrent vite), mais à savoir ; contourné en évaluation (graines espacées). Alternative : `default_rng([graine, jour])`, qui demanderait de modifier `projet.md`.
+9. **Score de réalisme sensible aux petites valeurs** : l'écart relatif d'autocorrélation des |r| pèse lourd quand l'autocorrélation réelle est faible (2023 : 0,05 pour le CAC). C'est ce terme qui fait surtout gagner le générateur. Une pondération ou un écart absolu serait discutable.
+10. **Corrélations entre actions** : avec le générateur, les actions ne sont corrélées qu'à travers l'indice (bruits propres indépendants) ; le bootstrap garde toutes les corrélations. À écrire dans la Model Card (étape 6).

@@ -55,3 +55,18 @@ api:
   jours_historique: 260                 # prix réels renvoyés par /actions
   longueur_max: 1000                    # garde-fou sur la taille des historiques reçus
   nb_raisons: 3                         # raisons SHAP affichées par « Pourquoi ? »
+# Ajouts de l'étape 3 (voir progress.md « Décisions »)
+generateur:
+  retards: 5                            # derniers rendements (log) en variables
+  fenetres_volatilite: [5, 20, 60]      # volatilités récentes (jours)
+  lightgbm:                             # réglages fixes, sans recherche : rapide et déterministe
+    n_estimators: 200
+    learning_rate: 0.05
+    num_leaves: 15
+    min_child_samples: 100
+    n_jobs: 8
+  longueur_bloc: 20                     # bootstrap par blocs (baseline)
+  trajectoires: 200                     # simulations par période évaluée
+  horizon_simulation: 252               # 12 mois ; volatilité mesurée sur les mois 1-6 et 7-12
+  retards_acf: 10                       # autocorrélation des |rendements|, retards 1 à 10
+  experience_mlflow: "generateur"
