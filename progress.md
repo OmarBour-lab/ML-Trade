@@ -10,7 +10,7 @@
 
 **Étape 5 : application Expo (minimale)**
 
-- Où j'en suis : pas commencée. L'étape 4 est terminée (en attente de commit), sauf une collecte réelle réussie par le flux : Yahoo était injoignable le 2026-12-08 (voir étape 4 et problème ouvert n° 11).
+- Où j'en suis : pas commencée. L'étape 4 est terminée, commitée (`1741d02`) et poussée ; CI GitHub verte (run 48040150976 : `tests` ✔, `docker` ✔, `dvc` ✔), sauf une collecte réelle réussie par le flux : Yahoo était injoignable le 2026-12-08 (voir étape 4 et problème ouvert n° 11).
 - Reste à faire : tout le plan de l'étape 5 ci-dessous.
 
 ---
