@@ -22,6 +22,7 @@ from slowapi.util import get_remote_address
 from src.expliquer import contributions, raisons
 from src.features import CLASSES, calculer_variables
 from src.generateur import simuler
+from src.journal import Journal
 from src.parametres import RACINE, lire_parametres
 from src.regle import PAS_D_AVIS, avis
 
@@ -112,8 +113,10 @@ def charger_generateur(dossier):
     )
 
 
-def creer_app(dossier=RACINE / "models", chemin_prix=RACINE / "data" / "brut" / "prix.csv", p=P):
+def creer_app(dossier=RACINE / "models", chemin_prix=RACINE / "data" / "brut" / "prix.csv", p=P,
+              dossier_journal=RACINE / P["surveillance"]["journal"]):
     modele, regles, version = charger_modeles(Path(dossier))
+    journal = Journal(dossier_journal)
     generateur, version_generateur = charger_generateur(Path(dossier))
     version = {**version, **version_generateur}
     prix_reels = pd.read_csv(chemin_prix, index_col="date").tail(p["api"]["jours_historique"])
@@ -179,6 +182,11 @@ def creer_app(dossier=RACINE / "models", chemin_prix=RACINE / "data" / "brut" / 
                 "raisons": [SANS_AVIS] if v == PAS_D_AVIS
                 else raisons(valeurs_shap[i], X.iloc[i], v, p["api"]["nb_raisons"]),
             })
+        journal.ecrire("conseil", {"version_modeles": version, "predictions": [
+            {"action": c["action"], "voyant": c["voyant"], "probabilites": c["probabilites"],
+             "variables": X.iloc[i].round(6).to_dict()}
+            for i, c in enumerate(conseils)
+        ]})
         return {"conseils": conseils, "version_modeles": version, "avertissement": AVERTISSEMENT}
 
     @app.post("/simuler")
@@ -186,6 +194,12 @@ def creer_app(dossier=RACINE / "models", chemin_prix=RACINE / "data" / "brut" / 
         """Prix des `nb_jours` jours suivants. Tirage reproductible : default_rng(graine + jour)."""
         series = [demande.indice] + [demande.actions[a] for a in p["actions"]]
         nouveaux = simuler(generateur, np.array(series).T[None], [demande.graine], demande.jour, demande.nb_jours)[0]
+        # rendements log générés (une ligne par jour) : surveillance du générateur, sans la graine
+        derniers = np.array([s[-1] for s in series])
+        rendements = np.diff(np.log(np.vstack([derniers, nouveaux])), axis=0)
+        journal.ecrire("simuler", {"version_modeles": version, "rendements": [
+            dict(zip([p["indice"]] + p["actions"], np.round(jour, 8).tolist())) for jour in rendements
+        ]})
         return {
             "jour_suivant": demande.jour + demande.nb_jours,
             "indice": nouveaux[:, 0].tolist(),

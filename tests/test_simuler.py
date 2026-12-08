@@ -13,7 +13,8 @@ P = lire_parametres()
 
 @pytest.fixture(scope="module")
 def api(dossier_modeles):
-    return TestClient(creer_app(dossier_modeles, dossier_modeles / "prix.csv", P))
+    return TestClient(creer_app(dossier_modeles, dossier_modeles / "prix.csv", P,
+                                dossier_modeles.with_name(dossier_modeles.name + "_journaux")))
 
 
 @pytest.fixture(scope="module")

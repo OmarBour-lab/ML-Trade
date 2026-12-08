@@ -70,6 +70,9 @@ if __name__ == "__main__":
     p = lire_parametres()
     brut = lire_import(p) if "--import" in sys.argv else telecharger(p)
     prix = mettre_en_forme(brut, p)
+    # la séance du jour peut être en cours : seules les séances terminées sont gardées
+    aujourd_hui = pd.Timestamp.now(tz=p["collecte"]["fuseau"]).normalize().tz_localize(None)
+    prix = prix[prix.index < aujourd_hui]
     SORTIE.parent.mkdir(parents=True, exist_ok=True)
     prix.to_csv(SORTIE)
     print(f"{len(prix)} jours, du {prix.index[0].date()} au {prix.index[-1].date()}")

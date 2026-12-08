@@ -26,3 +26,8 @@ data/import/
 
 # MLflow (base SQLite locale)
 mlflow.db
+
+# Surveillance et orchestration (étape 4) : journal des prédictions, rapports, copies de models/
+journaux/
+rapports/
+sauvegardes/

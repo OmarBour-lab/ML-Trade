@@ -14,7 +14,7 @@ VERSIONS = {"conseiller": "test", "generateur": "test"}
 
 
 def client(dossier, p=P):
-    return TestClient(creer_app(dossier, dossier / "prix.csv", p))
+    return TestClient(creer_app(dossier, dossier / "prix.csv", p, dossier.with_name(dossier.name + "_journaux")))
 
 
 @pytest.fixture(scope="module")

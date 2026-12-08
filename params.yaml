@@ -44,6 +44,7 @@ flaml:
 collecte:
   tentatives: 4
   attente: 60             # secondes entre deux tentatives
+  fuseau: "Europe/Paris"  # étape 4 : la séance du jour (peut-être incomplète) n'est pas gardée
 graine: 42
 # Ajouts de l'étape 2 (voir progress.md « Décisions »)
 mlflow:
@@ -70,3 +71,14 @@ generateur:
   horizon_simulation: 252               # 12 mois ; volatilité mesurée sur les mois 1-6 et 7-12
   retards_acf: 10                       # autocorrélation des |rendements|, retards 1 à 10
   experience_mlflow: "generateur"
+# Ajouts de l'étape 4 (voir progress.md « Décisions »)
+surveillance:
+  journal: "journaux"                   # prédictions de l'API : une ligne JSON par appel, un fichier par jour
+  jours_journal: 7                      # journaux des 7 derniers jours analysés par le rapport de dérive
+  jours_recents: 60                     # derniers jours réels comparés à l'apprentissage
+  rapports: "rapports"                  # rapports Evidently (HTML) et résumés du flux (JSON)
+orchestration:
+  cron: "0 8 * * 6"                     # samedi 8 h : bourse fermée, dernière séance complète
+  fuseau: "Europe/Paris"
+  alias: "champion"                     # alias MLflow des versions promues
+  sauvegardes: "sauvegardes"            # copie de models/ avant réentraînement (remise en place si refus)

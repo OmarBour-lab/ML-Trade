@@ -18,6 +18,8 @@ COPY models/ models/
 COPY data/brut/ data/brut/
 
 RUN useradd --create-home api
+# journal des prédictions (surveillance) : à monter en volume, ex. -v ${PWD}/journaux:/app/journaux
+RUN mkdir journaux && chown api journaux
 USER api
 EXPOSE 8000
 CMD ["uvicorn", "api.main:creer_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]

@@ -2,16 +2,16 @@
 
 > Tenu à jour par Claude Code. Voir les règles dans `CLAUDE.md`, section 5.
 
-**Dernière mise à jour :** 2026-12-08 | **Étape en cours :** 4
+**Dernière mise à jour :** 2026-12-08 | **Étape en cours :** 5
 
 ---
 
 ## Étape en cours
 
-**Étape 4 : orchestration et surveillance**
+**Étape 5 : application Expo (minimale)**
 
-- Où j'en suis : pas commencée. L'étape 3 est terminée, commitée (`0a130ba`) et poussée ; CI GitHub verte (run 47951998273 : `tests` ✔, `docker` ✔, `dvc` ✔).
-- Reste à faire : d'abord trancher avec l'utilisateur les problèmes ouverts n° 7, 8 et 9 (options chiffrées), puis tout le plan de l'étape 4 ci-dessous.
+- Où j'en suis : pas commencée. L'étape 4 est terminée (en attente de commit), sauf une collecte réelle réussie par le flux : Yahoo était injoignable le 2026-12-08 (voir étape 4 et problème ouvert n° 11).
+- Reste à faire : tout le plan de l'étape 5 ci-dessous.
 
 ---
 
@@ -67,12 +67,16 @@ Légende : `[x]` fait et vérifié · `[ ]` à faire
   - `docker build` → code 0 ; conteneur : `/health` → `{"statut":"ok","version_modeles":{"conseiller":"1","generateur":"1"}}` ; `/simuler` 5 jours → HTTP 200 en 0,08 s, deux appels identiques ; 5 appels d'un jour (prix renvoyés par le client) = 1 appel de 5 jours ; `/conseil` sur ces prix simulés → HTTP 200 ; `nb_jours=3` → 422 « valeur non autorisée » ; action manquante → 422 « actions manquantes : MC.PA ».
   - Contrôle DVC de la CI rejoué dans un clone propre (sans données ni modèles) avec les fichiers de l'étape 3 : `dvc dag` code 0, aucun « modified » / « new ».
 
-### Étape 4 : orchestration et surveillance
-- [ ] Journalisation des prédictions de l'API
-- [ ] Rapport de dérive Evidently
-- [ ] Flux Prefect hebdomadaire : collecte → dérive → `dvc repro` → règle de validation → promotion MLflow
-  - **Attention** : l'étape `collecter` est gelée (`frozen: true`) ; le flux devra la dégeler (`dvc unfreeze collecter`) ou la forcer pour recollecter.
-- Vérification : un conseiller volontairement moins bon est bien refusé par la règle
+### Étape 4 : orchestration et surveillance — terminée (sauf collecte réelle par le flux)
+- [x] Journalisation des prédictions de l'API — `src/journal.py` : une ligne JSON par appel dans `journaux/predictions_<jour UTC>.jsonl` (`surveillance.journal`), verrou pour les requêtes simultanées. `/conseil` : `version_modeles`, et par action voyant, probabilités et les 16 variables ; `/simuler` : rendements log générés (un dictionnaire par jour). Ni IP ni graine. Tests `tests/test_journal.py` (4). Conteneur avec `-v ${PWD}\journaux:/app/journaux` : 1 `/conseil` + 4 `/simuler` → 5 lignes dans `predictions_2026-12-08.jsonl`, sans IP.
+- [x] Rapport de dérive Evidently — `src/derive.py` (`python -m src.derive`, ~20 s) : 3 rapports HTML `DataDriftPreset` + résumé `rapports/derive_<jour>.json` : variables du conseiller (60 derniers jours réels / apprentissage), prédictions journalisées / conseiller sur la validation, rendements simulés journalisés / 60 derniers rendements réels. Tests `tests/test_derive.py` (4) : colonne déplacée détectée, colonne stable non, sens du seuil selon la méthode, journal vide → pas de rapport.
+- [x] Flux Prefect hebdomadaire — `flux/hebdomadaire.py` : `dvc unfreeze collecter` → `dvc repro collecter` → `dvc freeze collecter` (même en cas d'échec) → `dvc push collecter` → dérive → copie de `models/` dans `sauvegardes/<horodatage>/` → `dvc repro` → `dvc push` → règle (`src/validation.py`) → alias MLflow `champion` si acceptée, sinon fichiers du modèle remis en place et refus signalé → `rapports/flux_<horodatage>.json`. `--servir` : déploiement planifié ; `--sans-collecte` : instantané actuel. Tests `tests/test_flux.py` (5, commandes et MLflow simulés).
+  - Exécution réelle `--sans-collecte` (2026-12-08, 18 s) → `Completed` ; `dvc repro` : rien à refaire ; décisions : conseiller (baseline) accepté, générateur accepté (0,340 contre 0,950) ; alias `champion` → `conseiller` v1 et `generateur` v1 (registre vérifié) ; `dvc status` à jour.
+  - `--servir` → déploiement `mise_a_jour_hebdomadaire/hebdomadaire` créé, cron `0 8 * * 6`, fuseau `Europe/Paris`, actif (processus arrêté ensuite).
+  - [ ] **Collecte réelle réussie par le flux** : deux exécutions complètes ont échoué à la collecte (Yahoo sans données après 4 tentatives, délais réseau dépassés). Le comportement en échec est, lui, vérifié pour de vrai : `collecter` regelée, `prix.csv` conservé, pas de réentraînement, flux en `Failed`.
+- Vérification (2026-12-08) :
+  - **Conseiller volontairement moins bon refusé** : sur les vraies données de validation 2023, un conseiller qui répond toujours « conserver » (`DummyClassifier`), jugé avec `juger` comme un candidat FLAML → F1 macro (règle) **0,2386** contre 0,3152 + 0,02 et Sharpe **0,00** contre 1,32 → **refusé** (`tests/test_validation.py`, ignoré en CI faute de données). Dans le flux (`tests/test_flux.py`) : candidat refusé → anciens fichiers du conseiller remis dans `models/`, alias non promu, générateur accepté promu.
+  - `pytest` → **80 passed** ; `dvc status` → « Data and pipelines are up to date » ; `docker build` → code 0.
 
 ### Étape 5 : application Expo (minimale)
 - [ ] Liste des actions avec voyants et avertissement « simulation, pas un conseil financier »
@@ -129,6 +133,18 @@ Exemples (validation) : CAC 40 kurtosis simulée 4,41 / réelle 4,59 ; volatilit
 
 Exemple de partie (conteneur, graine 42) : CAC 40 8 346,75 → 8 403,6 ; 8 420,1 ; 8 377,3 ; 8 396,4 ; 8 497,7 sur 5 jours.
 
+**Étape 4 — premier rapport de dérive** (2026-12-08, `rapports/derive_2026-12-08.json`) :
+
+| Comparaison | Référence | Données récentes | Colonnes en dérive |
+|---|---|---|---|
+| Variables du conseiller | apprentissage (46 032 lignes) | 60 derniers jours réels × 12 actions (720) | 14 / 16 (87,5 %) ; seuls `rendement_1j` et `rendement_5j` stables |
+| Prédictions du conseiller | validation 2023 (3 000) | 12 avis journalisés | 4 / 4 (100 %) |
+| Rendements du générateur | 60 derniers jours réels | 20 jours simulés journalisés | 1 / 13 (TTE.PA) |
+
+Lecture : 60 jours d'un seul régime de marché comparés à 15 ans de données (distance de Wasserstein normée, seuil 0,1) sortent presque toujours « en dérive » ; 12 avis sont trop peu pour conclure. Le rapport est informatif (projet.md) et ne bloque rien.
+
+**Étape 4 — règle sur un conseiller volontairement moins bon** (validation 2023) : toujours « conserver » → F1 macro (règle) 0,2386, Sharpe 0,00, contre baseline 0,3152 et 1,32 → refusé.
+
 ## Décisions prises en dehors de projet.md
 
 - 2026-12-07 — **Python 3.12** dans un venv `.venv` (et non le Python 3.13 par défaut de la machine) : version la mieux supportée par l'ensemble FLAML / SHAP / Evidently / Prefect / MLflow, et image Docker `python:3.12` facile à aligner.
@@ -179,15 +195,30 @@ Exemple de partie (conteneur, graine 42) : CAC 40 8 346,75 → 8 403,6 ; 8 420,1
 - 2026-12-08 — **Code de l'étape 2 modifié** (nécessaire) : `api/main.py` (chargement du générateur, `/simuler`, versions fusionnées, messages d'erreur pour entiers et `nb_jours`), `tests/conftest.py` (générateur synthétique dans le dossier de modèles de test), `tests/test_api.py` (version attendue avec `generateur`).
 - 2026-12-08 — **Écarts par rapport au plan validé** : le bootstrap est dans `src/generateur.py` (pas de `src/bootstrap.py`, il partage `simuler`) et ses tests dans `tests/test_generateur.py` ; les tests de `/simuler` sont dans `tests/test_simuler.py` et non `test_api.py`, pour avoir leur propre compteur de limitation de débit (30/minute par client de test).
 
+- 2026-12-08 — **Décisions de l'étape 4 validées par l'utilisateur** (toutes les recommandations) : (A) Prefect relit la règle sur `metriques/validation.json` et `metriques/generateur.json` ; une baseline ou un bootstrap retenus sont acceptés (ce sont les références), un FLAML ou un générateur doivent battre leur référence ; (B) dates de découpage fixes (le réentraînement hebdomadaire ne change donc presque rien, voir problème n° 12) ; (C) refus → fichiers du modèle remis depuis `sauvegardes/<horodatage>/`, alias `champion` inchangé ; problèmes n° 7, 8, 9 : documentés dans la Model Card, sans changement de code ; n° 1 : pas de réentraînement sur apprentissage + validation ; n° 4 : flux le samedi 8 h + séance du jour retirée à la collecte ; le flux ne fait aucun commit git ; `/simuler` journalisé aussi.
+- 2026-12-08 — **Règle dupliquée** : `src/validation.py` réécrit la condition déjà présente dans `src/entrainer_conseiller.py`, plutôt que de l'importer depuis ce fichier ou de le modifier (dépendance DVC : 23 min de réentraînement). Seconde barrière indépendante, voulue.
+- 2026-12-08 — **`src/collecter.py` modifié (étape 1, nécessaire pour le problème n° 4)** : les lignes datées d'aujourd'hui ou après (fuseau `collecte.fuseau` = Europe/Paris, nouveau paramètre) sont retirées. L'étape étant gelée, rien n'est relancé tant que le flux ne recollecte pas.
+- 2026-12-08 — **Code de l'étape 2 modifié (nécessaire)** : `api/main.py` (journal, paramètre `dossier_journal` de `creer_app`), `Dockerfile` (dossier `journaux/` accessible en écriture à l'utilisateur `api`, à monter en volume), `tests/test_api.py` et `tests/test_simuler.py` (journal des tests dans un dossier temporaire à côté des modèles synthétiques, pas dans le projet).
+- 2026-12-08 — **Nouvelles sections `surveillance` et `orchestration` dans `params.yaml`** (aucune étape DVC n'en dépend) : dossier du journal, 7 jours de journal analysés, 60 jours réels récents, dossier des rapports ; cron, fuseau, alias `champion`, dossier des sauvegardes.
+- 2026-12-08 — **Pas de nouvelle étape DVC** : la dérive dépend du journal (non reproductible) ; elle tourne dans le flux et seule (`python -m src.derive`). `journaux/`, `rapports/`, `sauvegardes/` ignorés par git.
+- 2026-12-08 — **Rapport Evidently en anglais** (l'interface HTML d'Evidently n'est pas traduisible) ; le résumé JSON est en français.
+- 2026-12-08 — **Écarts par rapport au plan validé** : (1) option `--sans-collecte` ajoutée au flux (Yahoo injoignable : elle a permis d'exécuter réellement le reste du flux et sert de secours) ; (2) `test_flux.py` appelle les fonctions des tâches sans le moteur Prefect (le profil Prefect de la machine pointe vers un serveur local `127.0.0.1:4200`, à démarrer par `prefect server start` ; la CI n'en a pas) ; (3) `dvc freeze` / `unfreeze` réécrit `dvc.yaml` avec un saut de ligne final (seul changement, gardé : le flux le reproduirait à chaque exécution).
+- 2026-12-08 — **Cache yfinance remis à neuf** (même panne que le 2026-12-07, « possibly delisted » sur tous les tickers) : `cookies.db` et `tkr-tz.db` de `%LOCALAPPDATA%\py-yfinance` renommés en `*.2026-12-08.bak` (rien de supprimé, hors du projet). Yahoo a répondu une fois ensuite, puis plus du tout (délais réseau dépassés).
+
 ## Problèmes ouverts / questions pour l'utilisateur
 
-1. **Pas de réentraînement sur apprentissage + validation** avant la mise en service : le conseiller retenu n'a pas vu 2023 pour ses coefficients (seulement pour la calibration et le seuil). Reporté à l'étape 4 (non traité à l'étape 2 pour ne pas toucher le code de l'étape 1).
+1. **Pas de réentraînement sur apprentissage + validation** avant la mise en service : le conseiller retenu n'a pas vu 2023 pour ses coefficients (seulement pour la calibration et le seuil). **Décidé le 2026-12-08 : on ne le fait pas** (le modèle servi reste celui évalué une fois sur le test). À écrire dans la Model Card.
 2. **Scores de validation un peu optimistes** : calibration, choix du seuil et choix du modèle utilisent tous 2023. Le test (évalué une fois) reste l'estimation honnête.
 3. **Recherche FLAML courte** : avec 20 essais, le meilleur lgbm est sa configuration de départ (4 arbres). Ça n'a pas changé la décision (la baseline gagne dans les deux réglages), mais si on veut un vrai concurrent à la baseline, il faudra plus d'essais ou d'autres variables, au prix du temps.
-4. **Dernier jour collecté** : yfinance peut renvoyer un cours de la séance en cours si la collecte a lieu pendant les heures de bourse. Sans effet sur l'étape 1 (les 5 derniers jours n'ont pas d'étiquette), à traiter avec Prefect (étape 4). Depuis l'étape 2, ce dernier jour est aussi le point de départ des parties (`/actions`).
+4. **Dernier jour collecté** : **confirmé et corrigé pour l'avenir** (flux le samedi, séance du jour retirée à la collecte). Mais l'instantané actuel contient encore une ligne partielle : le 2026-12-07 a été collecté pendant la séance ; le 2026-12-08, Yahoo renvoie NaN pour ce jour sur les 13 séries. Les parties démarrent donc sur ces cours partiels jusqu'à la prochaine collecte réussie (qui relancera le pipeline, ~25 min).
 5. **Image Docker de 2,07 Go** : probablement surtout SHAP (numba), XGBoost (bibliothèques NVIDIA sous Linux) et scikit-learn. Réductible (par ex. `xgboost-cpu`, ou retirer XGBoost / LightGBM tant que la baseline est le conseiller), au prix d'un écart avec `requirements.txt`. Pas bloquant.
 6. **Pas de serveur MLflow** : registre en SQLite local, donc propre à cette machine ; l'image Docker n'en dépend pas (elle lit `models/`).
-7. **Queues trop fines pour les actions** (étape 3) : kurtosis simulée ~3,8 contre 6 à 10 dans le réel. Pistes : quantiles plus extrêmes (1 % / 99 %, mais `quantiles` vient de `projet.md`), queue de type Pareto, ou bruit tiré avec un « régime » commun. À trancher avec toi ; le générateur reste retenu par la règle.
-8. **Formule `graine + jour` de `projet.md`** : deux parties de graines 42 et 43 ont les mêmes tirages décalés d'un jour (le jour 1 de la partie 42 = le jour 0 de la partie 43). Sans effet sur une partie seule (les prix de départ et l'historique diffèrent vite), mais à savoir ; contourné en évaluation (graines espacées). Alternative : `default_rng([graine, jour])`, qui demanderait de modifier `projet.md`.
-9. **Score de réalisme sensible aux petites valeurs** : l'écart relatif d'autocorrélation des |r| pèse lourd quand l'autocorrélation réelle est faible (2023 : 0,05 pour le CAC). C'est ce terme qui fait surtout gagner le générateur. Une pondération ou un écart absolu serait discutable.
+7. **Queues trop fines pour les actions** (étape 3) : kurtosis simulée ~3,8 contre 6 à 10 dans le réel. **Décidé le 2026-12-08 : documenté dans la Model Card (étape 6), pas de changement.**
+8. **Formule `graine + jour` de `projet.md`** : deux parties de graines 42 et 43 ont les mêmes tirages décalés d'un jour. **Décidé le 2026-12-08 : formule gardée, documentée dans la Model Card.**
+9. **Score de réalisme sensible aux petites valeurs** (écart relatif d'autocorrélation des |r|). **Décidé le 2026-12-08 : score gardé (le changer après avoir vu les résultats reviendrait à choisir la mesure qui arrange), documenté dans la Model Card.**
 10. **Corrélations entre actions** : avec le générateur, les actions ne sont corrélées qu'à travers l'indice (bruits propres indépendants) ; le bootstrap garde toutes les corrélations. À écrire dans la Model Card (étape 6).
+11. **Collecte réelle par le flux non encore réussie** : Yahoo injoignable le 2026-12-08 (deux essais, 4 tentatives chacun). À relancer quand Yahoo répond : `python -m flux.hebdomadaire` (serveur Prefect démarré), ~25 min avec réentraînement. Si « possibly delisted » revient sur tous les tickers : renommer à nouveau le cache yfinance.
+12. **Réentraînement hebdomadaire presque sans effet** (choix B) : avec des dates de découpage fixes, les nouvelles données ne vont que dans le test ; les modèles ne changent que si Yahoo réajuste les cours passés. Passer à des périodes glissantes demanderait de modifier `src/decoupage.py` (étape 1) et 23 min d'entraînement par semaine.
+13. **Dérive presque toujours signalée** sur les variables : 60 jours d'un régime contre 15 ans (Wasserstein normée, seuil 0,1 d'Evidently) → 14 colonnes sur 16. Pistes : comparer à la validation (1 an) plutôt qu'à l'apprentissage, ou régler les seuils. Informatif seulement, pas bloquant.
+14. **Le flux ne recharge pas l'API** : après une promotion, il faut reconstruire l'image Docker (ou relancer `uvicorn`) pour servir les nouveaux modèles. Les parties en cours gardent leur `version_modeles`.
+15. **Un déploiement Prefect étranger au projet** (`reentrainement-fraude/…`, work pool `pool-tp`) existe sur le serveur Prefect local de la machine : non touché.
