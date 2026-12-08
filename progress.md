@@ -82,11 +82,12 @@ Légende : `[x]` fait et vérifié · `[ ]` à faire
 - [ ] Liste des actions avec voyants et avertissement « simulation, pas un conseil financier »
 - [ ] Portefeuille, achat et vente avec frais, avancer de 1 ou 5 jours
 - [ ] Bouton « Pourquoi ? »
+  - Demande de l'utilisateur (2026-12-08) : indiquer clairement, près des voyants et dans « Pourquoi ? », que le conseiller est **un modèle à part, entraîné sur l'historique réel, qui peut se tromper** comme un vrai conseiller financier ; rappeler ses résultats modestes sur le test. Aussi dans la Model Card (étape 6).
 - [ ] Sauvegarde de la partie (AsyncStorage) et comparaison de fin de partie
 - Vérification : la version web fonctionne ; test sur téléphone avec Expo Go **fait par l'utilisateur**
 
 ### Étape 6 : documentation
-- [ ] Model Card des deux modèles (avec les limites listées dans `projet.md`)
+- [ ] Model Card des deux modèles (avec les limites listées dans `projet.md`, et le fait que le conseiller est un modèle séparé, volontairement modeste, qui peut se tromper)
 - [ ] README : installation, lancement, captures
 
 ---
