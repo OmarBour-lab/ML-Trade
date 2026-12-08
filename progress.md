@@ -2,16 +2,16 @@
 
 > Tenu à jour par Claude Code. Voir les règles dans `CLAUDE.md`, section 5.
 
-**Dernière mise à jour :** 2026-12-08 | **Étape en cours :** 6
+**Dernière mise à jour :** 2026-12-08 | **Étape en cours :** aucune — **projet terminé** (étapes 0 à 6 faites)
 
 ---
 
 ## Étape en cours
 
-**Étape 6 : documentation**
+**Aucune : les 6 étapes du plan sont terminées.**
 
-- Où j'en suis : pas commencée. L'étape 5 est terminée : app vérifiée sur la version web et **sur téléphone avec Expo Go par l'utilisateur** (2026-12-08), commitée (`33018da`) et poussée ; CI GitHub verte (run 48052792396 : `app` ✔, `tests` ✔, `docker` ✔, `dvc` ✔).
-- Reste à faire : tout le plan de l'étape 6 ci-dessous (Model Card des deux modèles, README).
+- Où j'en suis : étape 6 (documentation) faite et vérifiée : `MODEL_CARD.md`, `README.md`, captures dans `docs/captures/`, et comparaison avec des références naïves (nouvelle étape DVC `comparer`). L'étape 5 est commitée (`33018da`, CI verte : run 48052792396).
+- Reste à faire : rien dans le plan. Les « Problèmes ouverts » ci-dessous restent des pistes d'amélioration, en particulier n° 19 (le conseiller ne fait pas mieux que des références naïves).
 
 ---
 
@@ -98,8 +98,15 @@ Légende : `[x]` fait et vérifié · `[ ]` à faire
   - Vérification : `npm test --prefix app` → **12 pass, 0 fail** (nouveau test : revente immédiate = perte des deux frais, deux achats à 10 € et 20 € → coût 300,30 €, vente de 5 sur 20 → coût × 3/4, gain à 30 €, perte à 5 €, tout revendu → plus d'affichage) ; sur le web, partie en cours (jour 86) : LVMH 1 action achetée en deux fois (0,5 à 399 € et 0,5 à 353,23 €) → « Dépensé 376,49 € », « perte de 44,07 € (−11,71 %) », identique au calcul fait à part ; TotalEnergies 30 actions → dépensé 2 152,72 €, perte de 66,35 € (−3,08 %).
 
 ### Étape 6 : documentation
-- [ ] Model Card des deux modèles (avec les limites listées dans `projet.md`, et le fait que le conseiller est un modèle séparé, volontairement modeste, qui peut se tromper)
-- [ ] README : installation, lancement, captures
+- [x] Model Card des deux modèles (avec les limites listées dans `projet.md`, et le fait que le conseiller est un modèle séparé, volontairement modeste, qui peut se tromper) — `MODEL_CARD.md` : données et découpage, détails, variables, usage prévu / à éviter, explicabilité SHAP, résultats validation et test, **comparaison avec d'autres modèles et pourquoi ce choix** (demande de l'utilisateur), limites (celles de `projet.md` + problèmes n° 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 19), technologies écartées, éthique, mise à jour et surveillance.
+- [x] Comparaison avec des références naïves (demande de l'utilisateur, 2026-12-08) — étape DVC `comparer` (`src/comparer.py`, ~20 s, ne réentraîne rien) → `metriques/comparaison.json` : conseiller face à « toujours conserver », « hasard selon les fréquences » et « acheter et garder » (validation et test) ; générateur face à une marche aléatoire gaussienne. Tests `tests/test_comparer.py` (4).
+- [x] README : installation, lancement, captures — `README.md` (présentation, captures, architecture, installation Windows / PowerShell, lancement du pipeline, de l'API, de l'app, de MLflow, de Prefect et de la dérive, tests, résultats en bref, structure, limites) ; 4 captures de la version web dans `docs/captures/` (écran principal, « Pourquoi ? », fin de partie, largeur mobile), prises dans une partie de démonstration (partie de l'utilisateur mise de côté puis remise en place, jour 86).
+- Vérification (2026-12-08) :
+  - `dvc repro` → seule l'étape `comparer` a tourné (20 s) ; `dvc repro -f --single-item comparer` → `metriques/comparaison.json` **identique octet par octet** ; `dvc status` → « Data and pipelines are up to date » ; `pytest` → **85 passed**.
+  - Chiffres de la Model Card et du README relus contre `metriques/validation.json`, `evaluation.json`, `backtest.json`, `generateur.json`, `comparaison.json`.
+  - Liens : 8 liens relatifs vers des fichiers existants et 7 ancres internes résolues (titres de la Model Card).
+  - Commandes du README rejouées : voir la ligne « clone propre » ci-dessous ; `uvicorn`, `npx expo start`, `docker build` / `docker run` et `python -m flux.hebdomadaire --sans-collecte` déjà vérifiés aux étapes 2 à 5 ; `mlflow ui --backend-store-uri sqlite:///mlflow.db` → page servie (HTTP 200) ; `python -m src.derive` → code 0 en 24 s. **Non rejouée** : `dvc unfreeze collecter; dvc repro; dvc freeze collecter` (recollecte Yahoo et 25 min d'entraînement ; données figées par décision de l'utilisateur).
+  - Clone propre (dossier temporaire, depuis le dernier commit) : `uv venv --python 3.12 --seed .venv` → Python 3.12.13 ; `pip install -r requirements.txt` → code 0 en 1 326 s ; `dvc remote modify --local stockage url …\dvc-stockage` puis `dvc pull` → 14 fichiers récupérés ; `dvc status` → « Data and pipelines are up to date » ; `pytest` → 81 passed (commit précédent, donc sans `comparer`) ; `npm install --prefix app` puis `npm test --prefix app` → 12 pass, 0 fail.
 
 ---
 
@@ -167,7 +174,27 @@ Lecture : 60 jours d'un seul régime de marché comparés à 15 ans de données 
 
 Huit jours ne disent rien de la qualité du conseiller ; l'essai vérifie seulement que les trois calculs sont justes. Départ : 8 avis (3 acheter : LVMH, Schneider, Hermès), comme à l'étape 2.
 
+**Étape 6 — comparaison avec des références naïves** (`metriques/comparaison.json`) :
+
+| Conseiller | Validation : F1 / Brier / rendement / Sharpe / opérations | Test : F1 / Brier / rendement / Sharpe / opérations |
+|---|---|---|
+| Conseiller (régression logistique) | 0,315 / 0,581 / +15,7 % / 1,32 / 12 | 0,314 / 0,629 / +27,7 % / 0,64 / 12 |
+| Toujours conserver | 0,239 / 0,885 / 0 % / 0,00 / 0 | 0,221 / 1,009 / 0 % / 0,00 / 0 |
+| Hasard selon les fréquences | 0,331 / 1,231 / +14,4 % / 1,77 / 140 | 0,335 / 1,262 / +12,6 % / 0,44 / 441 |
+| Acheter et garder | — / — / +23,6 % / 1,54 / 12 | — / — / +32,8 % / 0,69 / 12 |
+| Brier en annonçant les fréquences | 0,599 | 0,627 |
+
+| Générateur (score de réalisme, plus bas = mieux) | Validation | Test |
+|---|---|---|
+| Générateur à quantiles | 0,340 | 0,445 |
+| Bootstrap par blocs | 0,950 | 0,878 |
+| Marche aléatoire gaussienne | 0,531 | 0,564 |
+
 ## Décisions prises en dehors de projet.md
+
+- 2026-12-08 — **Étape 6 (choix validés par l'utilisateur)** : une seule `MODEL_CARD.md` à la racine (deux parties) ; chiffres écrits en dur, datés et versionnés (conseiller v1, générateur v1), `metriques/*.json` restant la référence ; captures de la version web prises par Claude ; comparaison avec des **références naïves** sans apprentissage, dans une nouvelle étape DVC `comparer` (hors de la liste de `projet.md`).
+- 2026-12-08 — **Étape `comparer`** : n'importe que des fonctions existantes (`juger`, `backtester`, `acheter_et_garder`, `evaluer` des deux évaluations, `apprentissage`, `lire_rendements`), aucun code des étapes précédentes modifié. Références du conseiller : `DummyClassifier` de scikit-learn (`constant` = conserver ; `stratified` avec `graine`), ajustés sur l'apprentissage, seuil choisi en validation comme le conseiller ; « toujours acheter » non ajouté (identique à « acheter et garder »). Ajout du **Brier « sans information »** (fréquences de base annoncées à chaque fois) pour lire le Brier du conseiller. Référence du générateur : marche aléatoire gaussienne (moyenne et covariance de l'apprentissage, tirage `default_rng(graine + jour)`), définie dans `src/comparer.py` et non dans `src/generateur.py` (sinon `entrainer_generateur` aurait été relancée). Les candidats FLAML ne sont pas évalués sur le test (ils ne sont pas sauvegardés).
+- 2026-12-08 — **Écarts par rapport au plan validé** : (1) le Brier et la répartition des avis ont été ajoutés aux mesures de `comparer` après une première exécution (pour expliquer le F1 du « hasard ») ; (2) le README propose `uv venv --python 3.12 --seed .venv` en plus de `py -3.12` (sur cette machine, Python 3.12 vient de uv et `py -3.12` ne le trouve pas) et `dvc remote modify --local` quand le stockage DVC n'est pas à côté du projet (chemin relatif `../../dvc-stockage` dans `.dvc/config`) ; (3) captures en JPEG (format produit par l'outil de capture).
 
 - 2026-12-07 — **Python 3.12** dans un venv `.venv` (et non le Python 3.13 par défaut de la machine) : version la mieux supportée par l'ensemble FLAML / SHAP / Evidently / Prefect / MLflow, et image Docker `python:3.12` facile à aligner.
 - 2026-12-07 — **pandas 2.3.3** au lieu de 3.x : Evidently 0.7.23 plante à l'import avec pandas 3 (`infer_dtype_from_object` retiré). Vérifié par un test d'import.
@@ -269,3 +296,4 @@ Huit jours ne disent rien de la qualité du conseiller ; l'essai vérifie seulem
 16. **Limite de débit par route** (constaté à l'étape 5) : slowapi compte 30 requêtes par minute **pour chaque route** et par IP, pas 30 au total. Ça suffit au jeu (une avance = 1 `/simuler` + 1 ou 2 `/conseil`) ; si on veut une limite globale, il faudra changer `api/main.py`. Pas bloquant.
 17. **Expo Go et pare-feu** : sur le téléphone, l'app joint l'API à l'IP du PC sur le port 8000. Il faut lancer `uvicorn` avec `--host 0.0.0.0` (ou le conteneur Docker) et autoriser le port 8000 dans le pare-feu Windows, sur un réseau Wi-Fi commun. Expo Go n'envoyant pas d'en-tête Origin, CORS ne gêne pas.
 18. **`npm audit`** : 3 vulnérabilités « moderate », toutes via `minimatch` (déni de service sur des motifs de fichiers), utilisé par `@expo/fingerprint`, un outil de construction d'Expo (pas le code de l'app). Le seul correctif proposé (`npm audit fix --force`) rétrograde vers Expo 52 : non appliqué.
+19. **Le conseiller ne fait pas mieux que des références naïves** (étape 6, `metriques/comparaison.json`) : un voyant **tiré au hasard** a un F1 macro un peu plus élevé (validation 0,331 contre 0,315 ; test 0,335 contre 0,314), parce que le conseiller ne dit jamais « vendre » (F1 nul sur cette classe) ; sur le test, son score de Brier (0,629) égale celui obtenu en annonçant toujours les fréquences habituelles (0,627) : ses probabilités n'apportent presque rien hors échantillon. Rien n'a été changé (ce serait choisir sur le test) ; écrit dans la Model Card. Pistes, à décider par l'utilisateur : ajouter les références naïves et « acheter et garder » à la règle de validation de `projet.md`, ou remplacer le F1 macro par une mesure moins favorable au hasard (Brier, F1 pondéré).

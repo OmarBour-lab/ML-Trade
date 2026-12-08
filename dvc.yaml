@@ -198,3 +198,40 @@ stages:
     - generateur
     outs:
     - models/version_generateur.json
+
+  # Étape 6 : références naïves pour situer les deux modèles (Model Card). Ne choisit rien.
+  comparer:
+    cmd: python -m src.comparer
+    deps:
+    - src/comparer.py
+    - src/entrainer_conseiller.py
+    - src/entrainer_generateur.py
+    - src/evaluer_generateur.py
+    - src/evaluer.py
+    - src/backtest.py
+    - src/regle.py
+    - src/realisme.py
+    - src/generateur.py
+    - src/modeles.py
+    - data/brut/prix.csv
+    - data/features/apprentissage.parquet
+    - data/features/validation.parquet
+    - data/features/test.parquet
+    - models/conseiller.skops
+    - models/conseiller.json
+    params:
+    - actions
+    - indice
+    - horizon
+    - frais
+    - purge
+    - decoupage
+    - graine
+    - seuil_confiance
+    - features.annee
+    - generateur.trajectoires
+    - generateur.horizon_simulation
+    - generateur.retards_acf
+    metrics:
+    - metriques/comparaison.json:
+        cache: false

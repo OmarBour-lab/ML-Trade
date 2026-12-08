@@ -1,0 +1,174 @@
+{
+  "conseiller": {
+    "validation": {
+      "conseiller": {
+        "seuil": 0.04,
+        "f1_macro_regle": 0.3152,
+        "f1_macro_brut": 0.2446,
+        "brier": 0.5806,
+        "taux_pas_d_avis": 0.0243,
+        "f1_macro_avec_avis": 0.3166,
+        "repartition_avis": {
+          "vendre": 0.0,
+          "conserver": 0.8623,
+          "acheter": 0.1133,
+          "pas_d_avis": 0.0243
+        },
+        "backtest": {
+          "rendement_total": 0.1565,
+          "rendement_annualise": 0.1586,
+          "drawdown_max": -0.0757,
+          "sharpe": 1.3209,
+          "nombre_operations": 12
+        }
+      },
+      "toujours_conserver": {
+        "seuil": 0.0,
+        "f1_macro_regle": 0.2386,
+        "f1_macro_brut": 0.2386,
+        "brier": 0.8853,
+        "taux_pas_d_avis": 0.0,
+        "f1_macro_avec_avis": 0.2386,
+        "repartition_avis": {
+          "vendre": 0.0,
+          "conserver": 1.0,
+          "acheter": 0.0,
+          "pas_d_avis": 0.0
+        },
+        "backtest": {
+          "rendement_total": 0.0,
+          "rendement_annualise": 0.0,
+          "drawdown_max": 0.0,
+          "sharpe": 0.0,
+          "nombre_operations": 0
+        }
+      },
+      "hasard_frequences": {
+        "seuil": 0.0,
+        "f1_macro_regle": 0.3309,
+        "f1_macro_brut": 0.3309,
+        "brier": 1.2307,
+        "taux_pas_d_avis": 0.0,
+        "f1_macro_avec_avis": 0.3309,
+        "repartition_avis": {
+          "vendre": 0.2273,
+          "conserver": 0.4677,
+          "acheter": 0.305,
+          "pas_d_avis": 0.0
+        },
+        "backtest": {
+          "rendement_total": 0.1439,
+          "rendement_annualise": 0.1457,
+          "drawdown_max": -0.0572,
+          "sharpe": 1.7729,
+          "nombre_operations": 140
+        }
+      },
+      "acheter_et_garder": {
+        "backtest": {
+          "rendement_total": 0.2359,
+          "rendement_annualise": 0.2391,
+          "drawdown_max": -0.0775,
+          "sharpe": 1.5439,
+          "nombre_operations": 12
+        }
+      },
+      "brier_sans_information": 0.5993
+    },
+    "test": {
+      "conseiller": {
+        "seuil": 0.04,
+        "f1_macro_regle": 0.3138,
+        "f1_macro_brut": 0.2667,
+        "brier": 0.6287,
+        "taux_pas_d_avis": 0.0442,
+        "f1_macro_avec_avis": 0.3153,
+        "repartition_avis": {
+          "vendre": 0.0,
+          "conserver": 0.6858,
+          "acheter": 0.27,
+          "pas_d_avis": 0.0442
+        },
+        "backtest": {
+          "rendement_total": 0.2773,
+          "rendement_annualise": 0.0864,
+          "drawdown_max": -0.163,
+          "sharpe": 0.6386,
+          "nombre_operations": 12
+        }
+      },
+      "toujours_conserver": {
+        "seuil": 0.0,
+        "f1_macro_regle": 0.221,
+        "f1_macro_brut": 0.221,
+        "brier": 1.0085,
+        "taux_pas_d_avis": 0.0,
+        "f1_macro_avec_avis": 0.221,
+        "repartition_avis": {
+          "vendre": 0.0,
+          "conserver": 1.0,
+          "acheter": 0.0,
+          "pas_d_avis": 0.0
+        },
+        "backtest": {
+          "rendement_total": 0.0,
+          "rendement_annualise": 0.0,
+          "drawdown_max": 0.0,
+          "sharpe": 0.0,
+          "nombre_operations": 0
+        }
+      },
+      "hasard_frequences": {
+        "seuil": 0.0,
+        "f1_macro_regle": 0.3345,
+        "f1_macro_brut": 0.3345,
+        "brier": 1.2615,
+        "taux_pas_d_avis": 0.0,
+        "f1_macro_avec_avis": 0.3345,
+        "repartition_avis": {
+          "vendre": 0.2338,
+          "conserver": 0.47,
+          "acheter": 0.2962,
+          "pas_d_avis": 0.0
+        },
+        "backtest": {
+          "rendement_total": 0.1256,
+          "rendement_annualise": 0.0409,
+          "drawdown_max": -0.1611,
+          "sharpe": 0.4434,
+          "nombre_operations": 441
+        }
+      },
+      "acheter_et_garder": {
+        "backtest": {
+          "rendement_total": 0.3283,
+          "rendement_annualise": 0.1009,
+          "drawdown_max": -0.1649,
+          "sharpe": 0.6941,
+          "nombre_operations": 12
+        }
+      },
+      "brier_sans_information": 0.627
+    }
+  },
+  "generateur": {
+    "validation": {
+      "marche_aleatoire": {
+        "ecart_kurtosis": 0.4629843680777187,
+        "ecart_acf_abs": 1.0649974656312813,
+        "ks": 0.13676617826617826,
+        "ecart_volatilite": 0.4584746082704369,
+        "score": 0.5308056550614038
+      }
+    },
+    "test": {
+      "marche_aleatoire": {
+        "ecart_kurtosis": 0.6013224334628645,
+        "ecart_acf_abs": 1.2509870316532825,
+        "ks": 0.11278510378510379,
+        "ecart_volatilite": 0.28905461058528303,
+        "score": 0.5635372948716334
+      }
+    }
+  }
+}

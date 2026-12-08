@@ -546,3 +546,109 @@ stages:
       hash: md5
       md5: 319141a40cef838770e0295d6b61a860
       size: 25
+  comparer:
+    cmd: python -m src.comparer
+    deps:
+    - path: data/brut/prix.csv
+      hash: md5
+      md5: 28a982ab385c83d387ae068497e27f9b
+      size: 1256662
+    - path: data/features/apprentissage.parquet
+      hash: md5
+      md5: 01e97523cfe493638d839fb1ab604a45
+      size: 6068143
+    - path: data/features/test.parquet
+      hash: md5
+      md5: 21728837f78f4fdfc26f7b05795ccfac
+      size: 1163767
+    - path: data/features/validation.parquet
+      hash: md5
+      md5: 9db86fbbe2d28c82d973f7d4a0787f9b
+      size: 388356
+    - path: models/conseiller.json
+      hash: md5
+      md5: 9a459cf8bfcdd4434b968ba9c532c9ea
+      size: 205
+    - path: models/conseiller.skops
+      hash: md5
+      md5: d2ccdc324216737482607f8813014d15
+      size: 108504
+    - path: src/backtest.py
+      hash: md5
+      md5: f21ca4b524846de8ae1f50793f65871a
+      size: 4479
+    - path: src/comparer.py
+      hash: md5
+      md5: 5c7183b2661740d136059853281e5a4c
+      size: 5191
+    - path: src/entrainer_conseiller.py
+      hash: md5
+      md5: 2933202007f9339e9251c0ab35db994f
+      size: 6186
+    - path: src/entrainer_generateur.py
+      hash: md5
+      md5: 672aac80581004b9b7632c76bcc77478
+      size: 1569
+    - path: src/evaluer.py
+      hash: md5
+      md5: 1997e8d8693a044f91c4cdaf9460713b
+      size: 2607
+    - path: src/evaluer_generateur.py
+      hash: md5
+      md5: 139572fa630a91b7cfc688815ecd07a3
+      size: 3612
+    - path: src/generateur.py
+      hash: md5
+      md5: 3935d34f6a1b4c76a956199cde02ed9e
+      size: 7541
+    - path: src/modeles.py
+      hash: md5
+      md5: 81dd73d899383956defa0c34befe360c
+      size: 1100
+    - path: src/realisme.py
+      hash: md5
+      md5: 26244e03df01a8932f324c52b5121d00
+      size: 3013
+    - path: src/regle.py
+      hash: md5
+      md5: 20e22a9eeb43ad1b0ec846857058b267
+      size: 1192
+    params:
+      params.yaml:
+        actions:
+        - MC.PA
+        - OR.PA
+        - TTE.PA
+        - SAN.PA
+        - AIR.PA
+        - BNP.PA
+        - SU.PA
+        - AI.PA
+        - RMS.PA
+        - CS.PA
+        - DG.PA
+        - SAF.PA
+        decoupage:
+          debut_validation: '2023-01-01'
+          debut_test: '2024-01-01'
+        features.annee: 252
+        frais: 0.001
+        generateur.horizon_simulation: 252
+        generateur.retards_acf: 10
+        generateur.trajectoires: 200
+        graine: 42
+        horizon: 5
+        indice: ^FCHI
+        purge: 5
+        seuil_confiance:
+        - 0.0
+        - 0.02
+        - 0.04
+        - 0.06
+        - 0.08
+        - 0.1
+    outs:
+    - path: metriques/comparaison.json
+      hash: md5
+      md5: ba04801ed004d9130b88c4933a279498
+      size: 4834
