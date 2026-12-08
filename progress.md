@@ -2,16 +2,16 @@
 
 > Tenu à jour par Claude Code. Voir les règles dans `CLAUDE.md`, section 5.
 
-**Dernière mise à jour :** 2026-12-08 | **Étape en cours :** 5
+**Dernière mise à jour :** 2026-12-08 | **Étape en cours :** 6
 
 ---
 
 ## Étape en cours
 
-**Étape 5 : application Expo (minimale)**
+**Étape 6 : documentation**
 
-- Où j'en suis : pas commencée. L'étape 4 est terminée, commitée (`1741d02`) et poussée ; CI GitHub verte (run 48040150976 : `tests` ✔, `docker` ✔, `dvc` ✔). Les données restent figées à l'instantané actuel (jusqu'au 2026-12-07), par décision de l'utilisateur.
-- Reste à faire : tout le plan de l'étape 5 ci-dessous.
+- Où j'en suis : pas commencée. L'étape 5 est terminée : app vérifiée sur la version web et **sur téléphone avec Expo Go par l'utilisateur** (2026-12-08).
+- Reste à faire : tout le plan de l'étape 6 ci-dessous (Model Card des deux modèles, README).
 
 ---
 
@@ -79,12 +79,23 @@ Légende : `[x]` fait et vérifié · `[ ]` à faire
   - `pytest` → **80 passed** ; `dvc status` → « Data and pipelines are up to date » ; `docker build` → code 0.
 
 ### Étape 5 : application Expo (minimale)
-- [ ] Liste des actions avec voyants et avertissement « simulation, pas un conseil financier »
-- [ ] Portefeuille, achat et vente avec frais, avancer de 1 ou 5 jours
-- [ ] Bouton « Pourquoi ? »
-  - Demande de l'utilisateur (2026-12-08) : indiquer clairement, près des voyants et dans « Pourquoi ? », que le conseiller est **un modèle à part, entraîné sur l'historique réel, qui peut se tromper** comme un vrai conseiller financier ; rappeler ses résultats modestes sur le test. Aussi dans la Model Card (étape 6).
-- [ ] Sauvegarde de la partie (AsyncStorage) et comparaison de fin de partie
-- Vérification : la version web fonctionne ; test sur téléphone avec Expo Go **fait par l'utilisateur**
+- [x] Liste des actions avec voyants et avertissement « simulation, pas un conseil financier » — `app/App.js` (Expo SDK 58, JavaScript) : nom, ticker, cours, variation du jour, voyant 🟢 ⚪ 🔴 ⚫ par action ; CAC 40 ; avertissement toujours visible en haut. Noms, capital, frais et horizon lus dans `params.yaml` via `/actions` (nouveaux champs `jeu` et `bilan_conseiller`, `tests/test_api.py`).
+- [x] Portefeuille, achat et vente avec frais, avancer de 1 ou 5 jours — règles dans `app/src/logique.js` (fonctions pures), testées par `app/tests/logique.test.js` (`npm test`, `node --test`, 8 tests) ; appels à l'API dans `app/src/api.js`.
+- [x] Bouton « Pourquoi ? » — `app/src/Pourquoi.js` : probabilités face aux fréquences habituelles, raisons SHAP de l'API, et encadré « modèle d'IA à part, entraîné sur l'historique réel, qui ne connaît pas le générateur et peut se tromper, comme un vrai conseiller financier » avec ses résultats sur le test (+27,7 % contre +32,8 % pour « acheter et garder », lus dans `metriques/backtest.json` par l'API). Même mention sous la légende des voyants.
+  - Demande de l'utilisateur (2026-12-08) : indiquer clairement, près des voyants et dans « Pourquoi ? », que le conseiller est **un modèle à part, entraîné sur l'historique réel, qui peut se tromper** comme un vrai conseiller financier ; rappeler ses résultats modestes sur le test. Aussi dans la Model Card (étape 6) : **fait dans l'app**, Model Card à l'étape 6.
+- [x] Sauvegarde de la partie (AsyncStorage) et comparaison de fin de partie — `app/src/stockage.js` (clé `partie`, localStorage sur le web) ; « Terminer la partie » compare vous / conseiller IA / acheter et garder, frais inclus.
+- Vérification (2026-12-08) :
+  - `npm test --prefix app` → **8 pass, 0 fail** ; `pytest` → **81 passed** ; `dvc status` → « Data and pipelines are up to date » (aucun réentraînement) ; `docker build` → code 0 ; conteneur : `/actions` renvoie `jeu` (capital 10 000, frais 0,001, horizon 5, 13 noms) et `bilan_conseiller` (2024-01-02 → 2026-11-30, 0,2773 / 0,3283).
+  - **Version web : fonctionne** (API `uvicorn` réelle + `expo start --web`, navigateur intégré) : partie démarrée (graine 1392444513) ; achat de 10 LVMH à 399 € → liquidités 6 006,01 € (3 990 € + 3,99 € de frais), valeur 9 996,01 € ; « Pourquoi ? » LVMH → 🟢 acheter, 16 % / 43 % / 41 %, 3 raisons (identiques à l'étape 2) + encadré ; conseiller virtuel au jour 0 : 2,0865 LVMH = 833,33 × 0,999 / 399 ; avance d'1 jour (fenêtre de 260 cours gardée) puis de 5 jours (1 → 6) → `/simuler` + `/conseil` au jour 5 (cours tronqués) + `/conseil` au jour 6 ; **rechargement de la page → partie retrouvée au jour 6** sans appel à l'API ; vente de 3 L'Oréal non détenues → « Vous ne détenez pas assez d'actions. » ; quantité vide → « La quantité doit être un nombre entier positif. » ; limite de débit atteinte → « trop de requêtes, réessayez dans une minute » et partie inchangée ; fin au jour 8 → vous 10 371,70 € (+3,72 %), conseiller 10 022,11 € (+0,22 %), acheter et garder 10 270,11 € (+2,70 %), recalculés à part depuis le stockage local : identiques ; « Nouvelle partie » → jour 0, 10 000 €, nouvelle graine. Affichage contrôlé aussi en largeur mobile (375 px). Aucune erreur dans la console hors erreurs HTTP provoquées volontairement.
+  - **Test sur téléphone avec Expo Go : fait par l'utilisateur le 2026-12-08** → « l'application marche sur mon téléphone » (API `uvicorn --host 0.0.0.0` sur le PC, `npx expo start`, QR code scanné dans Expo Go).
+- [x] **Corrections demandées par l'utilisateur après son premier essai sur PC (2026-12-08)** :
+  - graphique de l'évolution des cours (`app/src/Graphique.js`, `react-native-svg`) : base 100 au jour 0, 60 derniers cours réels puis toute la partie, CAC 40 en pointillés, trait vertical au début de la partie ; puces par action : toucher une action ne garde qu'elle, puis on en ajoute ou retire ; « Toutes » les réaffiche ; **la sélection filtre aussi la liste d'achat et de vente** et est sauvegardée avec la partie ;
+  - liquidités déplacées à droite, dans un encadré vert plus visible ;
+  - « Avancer de X jours » (1 à 60) ;
+  - fractions d'action : quantité décimale (« 0,5 », 4 décimales au plus), bouton « Max » (quantité maximale achetable, frais compris) et « Tout vendre ».
+  - Vérification (2026-12-08) : `npm test --prefix app` → **11 pass, 0 fail** (fractions, Max, tout revendre sans reste, bornes de X, découpage 12 jours → 5 + 5 + 1 + 1, historique et base 100) ; `pytest` → **81 passed** ; `dvc status` à jour. Sur la version web (`npx expo start`, port 8081) : 260 cours dans la fenêtre envoyée à l'API, 60 cours réels au graphique ; LVMH puis Airbus choisis → 2 courbes + CAC 40 et 2 cartes seulement dans la liste ; achat de 0,5 LVMH à 399 € → liquidités 9 800,3005 € (= 10 000 − 0,5 × 399 × 1,001) ; « Max » Airbus → 49,3324 puis achat → 0,0019 € restant ; « Tout vendre » → 0 Airbus, 9 780,72 € ; X = 61 → « Le nombre de jours doit être un entier de 1 à 60. » ; X = 12 → 4 `/simuler` (5, 5, 1, 1) et 3 `/conseil` (jours 5, 10, 12), jour 12, 72 cours au graphique ; X = 60 → jour 72 en moins de 8 s, sans erreur de limite de débit.
+- [x] **Gain ou perte à la revente** (demande de l'utilisateur, 2026-12-08) : sur chaque action détenue, « Dépensé pour ces actions » et « Si vous revendez maintenant : gain / perte de … € (… %), frais compris », en vert ou en rouge. `coutDetenu` et `resultatRevente` dans `app/src/logique.js`.
+  - Vérification : `npm test --prefix app` → **12 pass, 0 fail** (nouveau test : revente immédiate = perte des deux frais, deux achats à 10 € et 20 € → coût 300,30 €, vente de 5 sur 20 → coût × 3/4, gain à 30 €, perte à 5 €, tout revendu → plus d'affichage) ; sur le web, partie en cours (jour 86) : LVMH 1 action achetée en deux fois (0,5 à 399 € et 0,5 à 353,23 €) → « Dépensé 376,49 € », « perte de 44,07 € (−11,71 %) », identique au calcul fait à part ; TotalEnergies 30 actions → dépensé 2 152,72 €, perte de 66,35 € (−3,08 %).
 
 ### Étape 6 : documentation
 - [ ] Model Card des deux modèles (avec les limites listées dans `projet.md`, et le fait que le conseiller est un modèle séparé, volontairement modeste, qui peut se tromper)
@@ -145,6 +156,16 @@ Exemple de partie (conteneur, graine 42) : CAC 40 8 346,75 → 8 403,6 ; 8 420,1
 Lecture : 60 jours d'un seul régime de marché comparés à 15 ans de données (distance de Wasserstein normée, seuil 0,1) sortent presque toujours « en dérive » ; 12 avis sont trop peu pour conclure. Le rapport est informatif (projet.md) et ne bloque rien.
 
 **Étape 4 — règle sur un conseiller volontairement moins bon** (validation 2023) : toujours « conserver » → F1 macro (règle) 0,2386, Sharpe 0,00, contre baseline 0,3152 et 1,32 → refusé.
+
+**Étape 5 — partie d'essai sur la version web** (graine 1392444513, 8 jours simulés, 1 achat de 10 LVMH) :
+
+| | Valeur finale | Rendement (frais inclus) |
+|---|---|---|
+| Joueur | 10 371,70 € | +3,72 % |
+| Conseiller IA (règles du backtest) | 10 022,11 € | +0,22 % |
+| Acheter et garder | 10 270,11 € | +2,70 % |
+
+Huit jours ne disent rien de la qualité du conseiller ; l'essai vérifie seulement que les trois calculs sont justes. Départ : 8 avis (3 acheter : LVMH, Schneider, Hermès), comme à l'étape 2.
 
 ## Décisions prises en dehors de projet.md
 
@@ -207,6 +228,25 @@ Lecture : 60 jours d'un seul régime de marché comparés à 15 ans de données 
 - 2026-12-08 — **Cache yfinance remis à neuf** (même panne que le 2026-12-07, « possibly delisted » sur tous les tickers) : `cookies.db` et `tkr-tz.db` de `%LOCALAPPDATA%\py-yfinance` renommés en `*.2026-12-08.bak` (rien de supprimé, hors du projet). Yahoo a répondu une fois ensuite, puis plus du tout (délais réseau dépassés).
 
 - 2026-12-08 — **Données figées à l'instantané actuel (décision de l'utilisateur)** : le but est un jeu simple, il n'est pas nécessaire que les cours réels soient à jour (le générateur invente de toute façon les jours suivants). On ne relance donc pas la collecte : l'historique s'arrête au 2026-12-07, les modèles ne sont pas réentraînés. Le code du flux est inchangé (collecte toujours disponible ; `--sans-collecte` pour le reste du flux) ; `projet.md` n'est pas modifié.
+- 2026-12-08 — **Choix de l'étape 5 validés par l'utilisateur (plan)** :
+  - **Expo SDK 58, modèle `blank` en JavaScript** dans `app/` ; dépendances ajoutées avec `npx expo install` (versions compatibles du SDK) puis **figées exactement** dans `package.json` (sans `^` ni `~`), `package-lock.json` commité : équivalent du `==` de `requirements.txt`. Fichiers ajoutés par le modèle et retirés : `app/.claude/settings.json` (activait un plugin Expo pour Claude Code), `app/AGENTS.md` (consignes pour assistants IA), `app/LICENSE` (licence MIT d'Expo pour le modèle).
+  - **Section `jeu` dans `params.yaml`** (capital 10 000 €, noms affichés) ; **`/actions` renvoie `jeu`** (capital, frais, horizon, noms) **et `bilan_conseiller`** (rendements du conseiller et d'« acheter et garder » sur le test, lus dans `metriques/backtest.json`) : l'app n'a aucun paramètre en dur. Aucune étape DVC ne dépend de `jeu` : rien n'est relancé.
+  - **Code de l'étape 2 modifié (nécessaire pour ce qui précède)** : `api/main.py` (nouveau paramètre `chemin_backtest` de `creer_app`), `Dockerfile` et `.dockerignore` (copie de `metriques/backtest.json`, suivi par git), `tests/test_api.py` (nouveau test).
+  - **Adresse de l'API déduite par l'app** : nom d'hôte de la page sur le web, IP du serveur Expo (`Constants.expoConfig.hostUri`) sur le téléphone, port lu dans `app.json` (`extra.portApi` = 8000). Le port n'est pas dans `params.yaml` : l'app ne peut pas lire ce fichier avant d'avoir joint l'API. Pas de fichier `.env`.
+  - **Conseiller virtuel = règles du backtest** : 12 poches égales, décision les jours multiples de l'horizon (jour 0 compris) au cours de clôture, « acheter » ouvre la position, « vendre » repasse en liquide, le reste ne change rien, frais à chaque mouvement. Lors d'une avance de 5 jours qui franchit un jour de décision, l'app demande un `/conseil` sur les cours tronqués à ce jour (au plus un appel de plus). Il n'utilise que les prix, jamais le tirage.
+  - **« Acheter et garder »** : 12 parts égales achetées au départ, frais d'entrée payés (comme le backtest). **Joueur** : nombre entier d'actions, frais de 0,1 % à l'achat et à la vente. Les trois sont évalués au dernier cours, sans frais de sortie.
+  - **Jours affichés « Jour n »**, sans fausses dates de calendrier ; fenêtre glissante de 260 cours (longueur de `/actions`) envoyée à l'API ; graine tirée au hasard au départ ; avertissement si `version_modeles` change en cours de partie. Pas de durée maximale : « Terminer la partie » quand on veut.
+  - **Tests de l'app avec `node --test`** (intégré à Node), sans Jest : aucune dépendance de test. **Nouveau job CI `app`** (Node 24, `npm test --prefix app`, sans `npm install` : la logique testée n'importe rien).
+- 2026-12-08 — **Écarts par rapport au plan validé** : (1) fichier `app/src/format.js` en plus (nombres au format français sans `Intl`, libellés des voyants) ; (2) vérification web faite sur le port **19006** (le port 8081 restait réservé par l'outil d'aperçu) ; les deux ports sont autorisés par CORS, `npx expo start --web` utilise 8081 par défaut ; (3) fichier local `.claude/launch.json` (lancement de l'API et de l'app pour l'aperçu), **non commité** ; (4) « Terminer la partie » efface le dernier message d'erreur.
+- 2026-12-08 — **Corrections de l'app demandées par l'utilisateur (choix validés)** :
+  - **« Avancer de X jours », écart par rapport à `projet.md`** (qui ne prévoit que 1 et 5 jours ; `projet.md` non modifié) : l'API n'est pas changée (`nb_jours` reste 1 ou 5), l'app enchaîne des appels de 5 puis de 1 jour, ce qui donne exactement les mêmes prix qu'en avançant jour par jour (vérifié à l'étape 3). Maximum **60 jours** (`jeu.avance_max`) : au plus 12 `/simuler` + 13 `/conseil` par clic, sous la limite de 30 par minute et par route. Le conseiller virtuel décide toujours à chaque multiple de 5 jours franchi.
+  - **Fractions d'action** : quantité décimale avec au plus `jeu.decimales_quantite` = 4 décimales ; les quantités détenues sont arrondies à ces décimales (pas de reste du type 0,30000000000000004) ; on ne peut toujours ni vendre plus qu'on ne détient, ni dépasser ses liquidités frais compris.
+  - **Sélection d'actions** : filtre le graphique **et** la liste ; au moins une action reste affichée.
+  - **Graphique** : `react-native-svg` 15.16.0 (installé par `npx expo install`, version figée), lignes tracées à la main, sans bibliothèque de graphiques. Historique du graphique gardé à part dans la partie (`historique`, il s'allonge) ; la fenêtre de 260 cours envoyée à l'API est inchangée. `jeu.jours_reels_graphique` = 60 cours réels montrés avant le jour 0.
+  - Nouveaux paramètres `jeu.avance_max`, `jeu.decimales_quantite`, `jeu.jours_reels_graphique` dans `params.yaml`, transmis par `/actions` (qui renvoie désormais toute la section `jeu`).
+  - Une partie sauvegardée avant ces corrections (sans `historique`) n'est pas reprise : une nouvelle partie démarre.
+  - **Gain ou perte à la revente** : coût = somme payée (frais d'achat compris) pour les actions encore détenues, au **prix de revient moyen** (une vente partielle retire du coût la part des actions vendues) ; valeur de revente = quantité × dernier cours × (1 − frais). Le coût est recalculé à partir de la liste des opérations déjà sauvegardée : rien de nouveau à stocker, et les parties en cours en profitent.
+  - Après chaque avance (1 jour, 5 jours ou X jours), la page remonte en haut (portefeuille et graphique visibles), à la demande de l'utilisateur ; vérifié sur le web, en partant du bas de la page (défilement 1 481 px) : X = 3 → 0 px, jour 77 → 80 ; 1 jour → 0 px, jour 80 → 81 ; 5 jours → 0 px, jour 81 → 86.
 - 2026-12-08 — **Cause probable des pannes yfinance** : un délai réseau dépassé pendant la recherche du fuseau d'un ticker reste mémorisé dans le cache (`tkr-tz.db`), et tous les tickers passent ensuite pour « possibly delisted ». Yahoo répondait pourtant (HTTP 200 en appel direct). Cache renommé une seconde fois (`*.2026-12-08b.bak`, rien de supprimé) ; yfinance a de nouveau répondu, mais la collecte suivante est restée bloquée.
 
 ## Problèmes ouverts / questions pour l'utilisateur
@@ -226,3 +266,6 @@ Lecture : 60 jours d'un seul régime de marché comparés à 15 ans de données 
 13. **Dérive presque toujours signalée** sur les variables : 60 jours d'un régime contre 15 ans (Wasserstein normée, seuil 0,1 d'Evidently) → 14 colonnes sur 16. Pistes : comparer à la validation (1 an) plutôt qu'à l'apprentissage, ou régler les seuils. Informatif seulement, pas bloquant.
 14. **Le flux ne recharge pas l'API** : après une promotion, il faut reconstruire l'image Docker (ou relancer `uvicorn`) pour servir les nouveaux modèles. Les parties en cours gardent leur `version_modeles`.
 15. **Un déploiement Prefect étranger au projet** (`reentrainement-fraude/…`, work pool `pool-tp`) existe sur le serveur Prefect local de la machine : non touché.
+16. **Limite de débit par route** (constaté à l'étape 5) : slowapi compte 30 requêtes par minute **pour chaque route** et par IP, pas 30 au total. Ça suffit au jeu (une avance = 1 `/simuler` + 1 ou 2 `/conseil`) ; si on veut une limite globale, il faudra changer `api/main.py`. Pas bloquant.
+17. **Expo Go et pare-feu** : sur le téléphone, l'app joint l'API à l'IP du PC sur le port 8000. Il faut lancer `uvicorn` avec `--host 0.0.0.0` (ou le conteneur Docker) et autoriser le port 8000 dans le pare-feu Windows, sur un réseau Wi-Fi commun. Expo Go n'envoyant pas d'en-tête Origin, CORS ne gêne pas.
+18. **`npm audit`** : 3 vulnérabilités « moderate », toutes via `minimatch` (déni de service sur des motifs de fichiers), utilisé par `@expo/fingerprint`, un outil de construction d'Expo (pas le code de l'app). Le seul correctif proposé (`npm audit fix --force`) rétrograde vers Expo 52 : non appliqué.

@@ -45,6 +45,18 @@ def test_actions_donne_le_point_de_depart(api):
     assert "pas un conseil financier" in a["avertissement"]
 
 
+def test_actions_donne_les_regles_du_jeu(api):
+    """Étape 5 : l'app lit capital, frais et horizon de params.yaml via l'API, et le bilan du test."""
+    a = api.get("/actions").json()
+    assert a["jeu"]["capital"] == P["jeu"]["capital"]
+    assert a["jeu"]["avance_max"] == P["jeu"]["avance_max"]
+    assert a["jeu"]["decimales_quantite"] == P["jeu"]["decimales_quantite"]
+    assert a["jeu"]["jours_reels_graphique"] == P["jeu"]["jours_reels_graphique"]
+    assert a["jeu"]["frais"] == P["frais"] and a["jeu"]["horizon"] == P["horizon"]
+    assert set(a["jeu"]["noms"]) == set(P["actions"]) | {P["indice"]}
+    assert set(a["bilan_conseiller"]) == {"periode", "rendement_conseiller", "rendement_acheter_et_garder"}
+
+
 def test_conseil(api, demande, modele_lineaire):
     r = api.post("/conseil", json=demande)
     assert r.status_code == 200

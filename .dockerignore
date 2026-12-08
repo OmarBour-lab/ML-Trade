@@ -1,4 +1,4 @@
-# Seuls params.yaml, src/, api/, models/ et data/brut/ vont dans l'image
+# Seuls params.yaml, src/, api/, models/, data/brut/ et metriques/backtest.json vont dans l'image
 *
 !requirements-api.txt
 !params.yaml
@@ -6,4 +6,5 @@
 !api/
 !models/
 !data/brut/
+!metriques/backtest.json
 **/__pycache__

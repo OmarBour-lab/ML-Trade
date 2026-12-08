@@ -16,6 +16,8 @@ COPY api/ api/
 # quand même, mais l'API ne démarre qu'avec eux)
 COPY models/ models/
 COPY data/brut/ data/brut/
+# bilan du conseiller sur le test, renvoyé par /actions (suivi par git)
+COPY metriques/backtest.json metriques/
 
 RUN useradd --create-home api
 # journal des prédictions (surveillance) : à monter en volume, ex. -v ${PWD}/journaux:/app/journaux

@@ -114,8 +114,16 @@ def charger_generateur(dossier):
 
 
 def creer_app(dossier=RACINE / "models", chemin_prix=RACINE / "data" / "brut" / "prix.csv", p=P,
-              dossier_journal=RACINE / P["surveillance"]["journal"]):
+              dossier_journal=RACINE / P["surveillance"]["journal"],
+              chemin_backtest=RACINE / "metriques" / "backtest.json"):
     modele, regles, version = charger_modeles(Path(dossier))
+    # résultats du conseiller sur le test (une seule évaluation), rappelés dans « Pourquoi ? »
+    backtest = json.loads(Path(chemin_backtest).read_text(encoding="utf-8"))
+    bilan = {
+        "periode": backtest["periode"],
+        "rendement_conseiller": backtest["conseiller"]["rendement_total"],
+        "rendement_acheter_et_garder": backtest["acheter_et_garder"]["rendement_total"],
+    }
     journal = Journal(dossier_journal)
     generateur, version_generateur = charger_generateur(Path(dossier))
     version = {**version, **version_generateur}
@@ -155,6 +163,8 @@ def creer_app(dossier=RACINE / "models", chemin_prix=RACINE / "data" / "brut" / 
             "indice": p["indice"],
             "dates": prix_reels.index.tolist(),
             "prix": {c: prix_reels[c].round(4).tolist() for c in p["actions"] + [p["indice"]]},
+            "jeu": {**p["jeu"], "frais": p["frais"], "horizon": p["horizon"]},
+            "bilan_conseiller": bilan,
             "version_modeles": version,
             "avertissement": AVERTISSEMENT,
         }

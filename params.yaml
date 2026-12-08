@@ -82,3 +82,23 @@ orchestration:
   fuseau: "Europe/Paris"
   alias: "champion"                     # alias MLflow des versions promues
   sauvegardes: "sauvegardes"            # copie de models/ avant réentraînement (remise en place si refus)
+# Ajouts de l'étape 5 (voir progress.md « Décisions ») : lus par l'app via /actions
+jeu:
+  capital: 10000                        # € au départ d'une partie
+  avance_max: 60                        # jours au plus pour « avancer de X jours » (reste sous la limite de débit)
+  decimales_quantite: 4                 # fractions d'action autorisées (0,0001 action)
+  jours_reels_graphique: 60             # derniers cours réels montrés avant le début de la partie
+  noms:                                 # noms affichés dans l'app
+    MC.PA: "LVMH"
+    OR.PA: "L'Oréal"
+    TTE.PA: "TotalEnergies"
+    SAN.PA: "Sanofi"
+    AIR.PA: "Airbus"
+    BNP.PA: "BNP Paribas"
+    SU.PA: "Schneider Electric"
+    AI.PA: "Air Liquide"
+    RMS.PA: "Hermès"
+    CS.PA: "AXA"
+    DG.PA: "Vinci"
+    SAF.PA: "Safran"
+    "^FCHI": "CAC 40"
