@@ -652,3 +652,36 @@ stages:
       hash: md5
       md5: ba04801ed004d9130b88c4933a279498
       size: 4834
+  suivre_candidats:
+    cmd: python -m src.suivre_candidats
+    deps:
+    - path: metriques/generateur.json
+      hash: md5
+      md5: d6739eec803919d1a8b7dfca159b20cb
+      size: 31685
+    - path: metriques/validation.json
+      hash: md5
+      md5: 8785b7906eadbc068f2be4049971512c
+      size: 2142
+    - path: models/version.json
+      hash: md5
+      md5: d61acde47bf46ef1a9325b08230c1e4a
+      size: 25
+    - path: models/version_generateur.json
+      hash: md5
+      md5: 319141a40cef838770e0295d6b61a860
+      size: 25
+    - path: src/modeles.py
+      hash: md5
+      md5: 81dd73d899383956defa0c34befe360c
+      size: 1100
+    - path: src/suivre_candidats.py
+      hash: md5
+      md5: e8779ea1e2af3fcdf50768134a873b50
+      size: 5031
+    params:
+      params.yaml:
+        generateur.experience_mlflow: generateur
+        mlflow:
+          tracking_uri: sqlite:///mlflow.db
+          experience: conseiller

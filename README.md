@@ -47,7 +47,7 @@ Projet MLOps complet : données versionnées (DVC), deux modèles suivis dans ML
 
   ```
   collecter → features → entrainer_generateur → entrainer_conseiller → evaluer → backtest
-            → enregistrer → evaluer_generateur → enregistrer_generateur → comparer
+            → enregistrer → evaluer_generateur → enregistrer_generateur → comparer → suivre_candidats
   ```
 
 - **Paramètres :** tous dans [`params.yaml`](params.yaml).

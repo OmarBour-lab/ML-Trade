@@ -235,3 +235,18 @@ stages:
     metrics:
     - metriques/comparaison.json:
         cache: false
+
+  # Comparaison visible dans MLflow : un run par candidat refusé, tag « retenu » sur
+  # le run inscrit au registre. Ne réentraîne rien, ne crée aucune version du registre.
+  suivre_candidats:
+    cmd: python -m src.suivre_candidats
+    deps:
+    - src/suivre_candidats.py
+    - src/modeles.py
+    - metriques/validation.json
+    - metriques/generateur.json
+    - models/version.json
+    - models/version_generateur.json
+    params:
+    - mlflow
+    - generateur.experience_mlflow
