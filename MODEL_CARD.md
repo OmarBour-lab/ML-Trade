@@ -148,6 +148,20 @@ Deux familles de comparaisons :
 - **Explicable :** il l'est **exactement** (SHAP linéaire, déterministe), ce qui sert le but pédagogique du jeu, le bouton « Pourquoi ? ».
 - **Leçon utile :** sa faiblesse en est une. Prévoir la bourse à 5 jours avec les seuls prix est très difficile, et le jeu le montre au lieu de le cacher.
 
+**Exploration et comparaison dans Orange.** Les données ont été explorées sans code dans Orange (distributions, importance des variables, classes qui se chevauchent). Cinq modèles classiques y ont été entraînés sur `data/orange/entrainement.csv` et évalués sur `test.csv`, sans validation croisée. Les cinq modèles :
+- Constant (toujours « conserver ») ;
+- régression logistique ;
+- Naive Bayes ;
+- arbre de décision ;
+- Random Forest.
+
+Les résultats sur le test :
+- **tous sont proches du hasard** : AUC de 0,50 à 0,55, MCC d'au plus 0,06 ;
+- **la régression logistique a la meilleure AUC** (0,550), à égalité avec Random Forest (0,546 ; MCC 0,058 pour les deux) ;
+- **elle ne prédit « vendre » que 7 fois sur 8 940.**
+
+Ces conclusions sont les mêmes que ci-dessus. Les chiffres diffèrent un peu, car le modèle d'Orange n'est ni calibré ni suivi de la règle du voyant. Le schéma et les captures sont dans `docs/orange/`.
+
 ### Limites connues du conseiller
 
 - **Peu ou pas d'avantage sur les prix simulés du jeu.** Le générateur produit des séries proches d'une marche aléatoire, sauf pour la volatilité. La comparaison de fin de partie mesure donc surtout le comportement du générateur. Les performances « réelles » du conseiller sont celles du backtest historique, déjà modestes.

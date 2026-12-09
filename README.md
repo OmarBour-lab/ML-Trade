@@ -170,6 +170,41 @@ npm test --prefix app
 
 Les tests Python (API, variables, découpage, modèles, backtest, flux…) utilisent des données synthétiques : ils passent sans les données DVC, comme dans la CI GitHub Actions. Celle-ci lance `pytest`, les tests de l'app, `docker build` et un contrôle de cohérence du pipeline DVC.
 
+## Exploration des données (Orange)
+
+Les données du conseiller ont été explorées dans **Orange**, l'outil d'exploration sans code. Les fichiers viennent de l'étape `features` du pipeline :
+- `data/orange/entrainement.csv` : apprentissage + validation, 2007 → 2023 ;
+- `data/orange/test.csv` : test, 2024 → 2026.
+
+Le schéma est dans [`docs/orange/exploration.ows`](docs/orange/exploration.ows) et les captures dans `docs/orange/`.
+
+![Schéma Orange : deux fichiers, cinq modèles, Test and Score, matrice de confusion, courbe ROC](docs/orange/00_schema.png)
+
+- **Évaluation temporelle :** les modèles sont entraînés sur `entrainement.csv` et évalués sur `test.csv` (« Test on test data »). Il n'y a **pas de validation croisée**, qui mélangerait les dates.
+- **Signal faible :** les variables les plus informatives (`volatilite`, `distance_plus_haut`) n'ont qu'un score d'environ 0,02 (Gain Ratio et Gini du widget Rank), et les classes se chevauchent presque entièrement (Box Plot du RSI).
+- **Modèles proches du hasard** (test, 8 940 lignes) :
+
+| Modèle Orange | AUC | Exactitude | MCC |
+|---|---|---|---|
+| Constant (toujours « conserver ») | 0,500 | 0,496 | 0,000 |
+| **Logistic Regression** | **0,550** | 0,491 | **0,058** |
+| Random Forest | 0,546 | 0,467 | **0,058** |
+| Naive Bayes | 0,538 | 0,439 | 0,053 |
+| Tree | 0,511 | 0,381 | 0,021 |
+
+**Ce qu'Orange montre, sans code :**
+- **La régression logistique est la meilleure**, à égalité avec Random Forest, pour un modèle bien plus simple et explicable.
+- **Elle prédit presque toujours « conserver »** et ne dit « vendre » que 7 fois sur 8 940, comme le conseiller du projet.
+- **L'exactitude trompe :** « Constant » obtient la meilleure exactitude sans rien savoir faire.
+
+Les chiffres diffèrent un peu de la Model Card, parce que la régression logistique d'Orange n'est ni calibrée ni suivie de la règle du voyant. La conclusion est la même : un modèle simple et explicable vaut les modèles plus complexes.
+
+| Test and Score | Matrice de confusion (Logistic Regression) |
+|---|---|
+| ![Scores des cinq modèles sur le test](docs/orange/10_test_and_score.png) | ![Matrice de confusion de la régression logistique](docs/orange/11_confusion_matrix.png) |
+| **Rank (importance des variables)** | **Box Plot du RSI selon l'étiquette** |
+| ![Classement des variables](docs/orange/08_rank.png) | ![RSI par classe : boîtes qui se chevauchent](docs/orange/07_box_plot_rsi.png) |
+
 ## Résultats en bref
 
 Tous les choix sont faits sur la validation 2023. Le test (2024-01-02 → 2026-11-30) n'est évalué qu'une fois. Détails et comparaisons dans la [Model Card](MODEL_CARD.md).
@@ -194,6 +229,7 @@ Tous les choix sont faits sur la validation 2023. Le test (2024-01-02 → 2026-1
 | `metriques/`, `plots/` | résultats du pipeline (suivis par git) |
 | `data/`, `models/` | données et modèles (suivis par DVC) |
 | `docs/captures/` | captures d'écran |
+| `docs/orange/` | schéma et captures de l'exploration Orange |
 | `params.yaml`, `dvc.yaml` | paramètres et pipeline |
 | `projet.md`, `progress.md`, `MODEL_CARD.md` | spécification, suivi d'avancement, Model Card |
 

@@ -2,7 +2,7 @@
 
 > Tenu à jour par Claude Code. Voir les règles dans `CLAUDE.md`, section 5.
 
-**Dernière mise à jour :** 2026-12-08 | **Étape en cours :** aucune — **projet terminé** (étapes 0 à 6 faites)
+**Dernière mise à jour :** 2026-12-09 | **Étape en cours :** aucune — **projet terminé** (étapes 0 à 6 faites)
 
 ---
 
@@ -11,6 +11,7 @@
 **Aucune : les 6 étapes du plan sont terminées.**
 
 - Où j'en suis : étape 6 (documentation) faite et vérifiée : `MODEL_CARD.md`, `README.md`, captures dans `docs/captures/`, et comparaison avec des références naïves (nouvelle étape DVC `comparer`). L'étape 5 est commitée (`33018da`, CI verte : run 48052792396).
+- 2026-12-09 : exploration Orange faite par l'utilisateur (schéma et captures dans `docs/orange/`), ajoutée au README et à la Model Card.
 - Reste à faire : rien dans le plan. Les « Problèmes ouverts » ci-dessous restent des pistes d'amélioration, en particulier n° 19 (le conseiller ne fait pas mieux que des références naïves).
 
 ---
@@ -107,6 +108,7 @@ Légende : `[x]` fait et vérifié · `[ ]` à faire
   - Liens : 8 liens relatifs vers des fichiers existants et 7 ancres internes résolues (titres de la Model Card).
   - Commandes du README rejouées : voir la ligne « clone propre » ci-dessous ; `uvicorn`, `npx expo start`, `docker build` / `docker run` et `python -m flux.hebdomadaire --sans-collecte` déjà vérifiés aux étapes 2 à 5 ; `mlflow ui --backend-store-uri sqlite:///mlflow.db` → page servie (HTTP 200) ; `python -m src.derive` → code 0 en 24 s. **Non rejouée** : `dvc unfreeze collecter; dvc repro; dvc freeze collecter` (recollecte Yahoo et 25 min d'entraînement ; données figées par décision de l'utilisateur).
   - Clone propre (dossier temporaire, depuis le dernier commit) : `uv venv --python 3.12 --seed .venv` → Python 3.12.13 ; `pip install -r requirements.txt` → code 0 en 1 326 s ; `dvc remote modify --local stockage url …\dvc-stockage` puis `dvc pull` → 14 fichiers récupérés ; `dvc status` → « Data and pipelines are up to date » ; `pytest` → 81 passed (commit précédent, donc sans `comparer`) ; `npm install --prefix app` puis `npm test --prefix app` → 12 pass, 0 fail.
+- [x] Exploration Orange (prévue par `projet.md`, « usage limité ») — faite par l'utilisateur le 2026-12-09 dans Orange, en suivant un guide local : `data/orange/entrainement.csv` en Data, `test.csv` en Test Data, « Test on test data » (pas de validation croisée) ; 5 modèles (Constant, Logistic Regression, Naive Bayes, Tree, Random Forest). Schéma `docs/orange/exploration.ows` et 13 captures dans `docs/orange/`. Vérification : sur le test (8 940 lignes), AUC Constant 0,500 / Logistic Regression 0,550 / Random Forest 0,546 / Naive Bayes 0,538 / Tree 0,511, MCC ≤ 0,058 ; la régression logistique ne prédit « vendre » que 7 fois. Mêmes conclusions que la Model Card. Section « Exploration sans code (Orange) » ajoutée au README et paragraphe « Contre-vérification sans code » à la Model Card.
 
 ---
 
@@ -275,6 +277,8 @@ Huit jours ne disent rien de la qualité du conseiller ; l'essai vérifie seulem
   - **Gain ou perte à la revente** : coût = somme payée (frais d'achat compris) pour les actions encore détenues, au **prix de revient moyen** (une vente partielle retire du coût la part des actions vendues) ; valeur de revente = quantité × dernier cours × (1 − frais). Le coût est recalculé à partir de la liste des opérations déjà sauvegardée : rien de nouveau à stocker, et les parties en cours en profitent.
   - Après chaque avance (1 jour, 5 jours ou X jours), la page remonte en haut (portefeuille et graphique visibles), à la demande de l'utilisateur ; vérifié sur le web, en partant du bas de la page (défilement 1 481 px) : X = 3 → 0 px, jour 77 → 80 ; 1 jour → 0 px, jour 80 → 81 ; 5 jours → 0 px, jour 81 → 86.
 - 2026-12-08 — **Cause probable des pannes yfinance** : un délai réseau dépassé pendant la recherche du fuseau d'un ticker reste mémorisé dans le cache (`tkr-tz.db`), et tous les tickers passent ensuite pour « possibly delisted ». Yahoo répondait pourtant (HTTP 200 en appel direct). Cache renommé une seconde fois (`*.2026-12-08b.bak`, rien de supprimé) ; yfinance a de nouveau répondu, mais la collecte suivante est restée bloquée.
+
+- 2026-12-09 — **Exploration Orange faite par l'utilisateur** (et non par Claude Code, Orange étant une application graphique) : les chiffres Orange ne sont pas identiques à ceux de la Model Card (F1 pondéré au lieu de F1 macro, régression logistique ni calibrée ni suivie de la règle du voyant) ; seule la conclusion est comparée. Captures 02, 09, 10 et 12 à refaire par l'utilisateur avant présentation (cadre Info pas à jour, nuage de points surchargé, fenêtres coupées, ligne de coût de la ROC) ; les versions actuelles sont gardées en attendant.
 
 ## Problèmes ouverts / questions pour l'utilisateur
 
